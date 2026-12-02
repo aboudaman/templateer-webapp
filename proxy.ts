@@ -34,6 +34,8 @@ p{margin:0;font-size:1.15rem;line-height:1.5;color:#b6bfdc}
 export function proxy(request: NextRequest) {
     const closed = process.env.NODE_ENV === "production" && process.env.APP_OPEN !== "true";
     if (!closed) return NextResponse.next();
+    // The *.vercel.app address stays open for testing. Only the real domain shows "coming soon".
+    if (request.nextUrl.hostname.endsWith(".vercel.app")) return NextResponse.next();
 
     const { pathname, searchParams } = request.nextUrl;
 
