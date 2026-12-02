@@ -1,10 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { getFieldIcon } from "./fieldIcons";
+import { CURRENCIES } from "@/lib/invoice/currencies";
 
+// Form data is schema-driven and arbitrarily nested, so its shape is not known statically.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
+
+/** Lets a page add field-specific suggestion chips (e.g. skills for a chosen job role) ahead of the defaults. */
+const SuggestionsContext = createContext<Record<string, string[]> | undefined>(undefined);
+
+function mergeSuggestions(extra: string[] | undefined, base: string[] | undefined): string[] | undefined {
+  if (!extra?.length) return base;
+  const seen = new Set<string>();
+  return [...extra, ...(base ?? [])].filter((w) => {
+    const k = w.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
 
 const SUGGESTIONS: Record<string, string[]> = {
   skills: [
@@ -42,7 +59,24 @@ const SUGGESTIONS: Record<string, string[]> = {
     "Microsoft Certified: Azure Fundamentals", "CompTIA Security+", "Six Sigma Green Belt",
   ],
   signoff: ["Sincerely,", "Best regards,", "Kind regards,", "Warm regards,", "Respectfully,"],
+  paymentterms: ["Due on receipt", "Net 7", "Net 15", "Net 30", "Net 60"],
+  taxlabel: ["VAT", "GST", "Sales tax", "TVA", "Tax"],
+  unit: ["hours", "days", "items", "months"],
 };
+
+/** Scalar fields that are picked from a fixed list instead of typed. */
+const SELECT_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
+  currency: CURRENCIES.map((c) => ({ value: c.code, label: c.label })),
+  taxable: [
+    { value: "Yes", label: "Yes – tax applies" },
+    { value: "No", label: "No – exempt" },
+  ],
+};
+
+/** A fresh invoice line: quantity 1, taxable, and the same unit as the line above it. */
+function blankLineItem(previous: Json): Json {
+  return { ...emptyLike(previous ?? {}), description: "", quantity: 1, unit: previous?.unit ?? "", unitPrice: 0, taxable: "Yes" };
+}
 
 function humanize(key: string): string {
   const spaced = key.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -50,7 +84,7 @@ function humanize(key: string): string {
 }
 
 function looksLikeLongText(key: string): boolean {
-  return /summary|purpose|discussion|description|notes|bio|body/i.test(key);
+  return /summary|purpose|discussion|description|notes|bio|body|address|paymentdetails/i.test(key);
 }
 
 function isComplexValue(value: Json): boolean {
@@ -67,14 +101,6 @@ function emptyLike(value: Json): Json {
   }
   if (typeof value === "number") return 0;
   return "";
-}
-
-/** Rough, purely-cosmetic check used for the "filled in" dot next to each tab. */
-function hasContent(value: Json): boolean {
-  if (Array.isArray(value)) return value.some(hasContent);
-  if (value !== null && typeof value === "object") return Object.values(value).some(hasContent);
-  if (typeof value === "number") return value !== 0;
-  return typeof value === "string" && value.trim().length > 0;
 }
 
 function SuggestionChips({ words, onPick }: { words: string[]; onPick: (word: string) => void }) {
@@ -127,7 +153,8 @@ function SchemaField({
   hideLabel?: boolean;
   spanFull?: boolean;
 }) {
-  const suggestions = SUGGESTIONS[fieldKey.toLowerCase()];
+  const extraSuggestions = useContext(SuggestionsContext);
+  const suggestions = mergeSuggestions(extraSuggestions?.[fieldKey.toLowerCase()], SUGGESTIONS[fieldKey.toLowerCase()]);
   const wrapperClass = `field-group${spanFull ? " full-span" : ""}`;
 
   // Array of primitives (strings) — one per line, plus suggestion chips if any.
@@ -154,13 +181,15 @@ function SchemaField({
 
   // Array of objects — repeatable cards, each laid out as an internal grid.
   if (Array.isArray(value)) {
+    const isLineItems = fieldKey.toLowerCase() === "lineitems";
+    const addItem = () => onChange([...value, isLineItems ? blankLineItem(value[value.length - 1]) : emptyLike(value[0])]);
     return (
       <div className={wrapperClass}>
         <div className="array-header">
           {!hideLabel && <label className="field-label">{humanize(fieldKey)}</label>}
-          {value.length > 0 && (
-            <button type="button" className="ghost-button" onClick={() => onChange([...value, emptyLike(value[0])])}>
-              <Plus size={14} /> Add
+          {(value.length > 0 || isLineItems) && (
+            <button type="button" className="ghost-button" onClick={addItem}>
+              <Plus size={14} /> {isLineItems ? "Add line item" : "Add"}
             </button>
           )}
         </div>
@@ -171,7 +200,7 @@ function SchemaField({
           <div className="array-item-card" key={idx}>
             <div className="array-item-header">
               <span>
-                {humanize(fieldKey)} {idx + 1}
+                {isLineItems ? "Line item" : humanize(fieldKey)} {idx + 1}
               </span>
               <button
                 type="button"
@@ -191,6 +220,11 @@ function SchemaField({
             />
           </div>
         ))}
+        {isLineItems && value.length > 0 && (
+          <button type="button" className="add-row-button" onClick={addItem}>
+            <Plus size={15} /> Add line item
+          </button>
+        )}
       </div>
     );
   }
@@ -209,6 +243,23 @@ function SchemaField({
 
   // Primitive scalar.
   const stringValue = value === null || value === undefined ? "" : String(value);
+
+  const selectOptions = SELECT_OPTIONS[fieldKey.toLowerCase()];
+  if (selectOptions) {
+    return (
+      <div className={wrapperClass}>
+        {!hideLabel && <label className="field-label">{humanize(fieldKey)}</label>}
+        <select value={stringValue} onChange={(e) => onChange(e.target.value)}>
+          {selectOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
   const isLong = looksLikeLongText(fieldKey) || stringValue.length > 60;
 
   return (
@@ -229,51 +280,41 @@ function SchemaField({
 }
 
 /**
- * The form for a full template draft. Top-level fields become horizontal
- * tabs (Contact, Experience, Education, Skills, ...) instead of one long
- * stacked page — you jump straight to the section you want instead of
- * scrolling past everything else.
+ * The form for a full template draft. Every top-level field (Contact, Experience,
+ * Education, Skills, ...) is a section on one page, in order, so nothing is hidden.
  */
 export default function SchemaForm({
   value,
   onChange,
+  suggestions,
 }: {
   value: Record<string, Json>;
   onChange: (next: Record<string, Json>) => void;
+  suggestions?: Record<string, string[]>;
 }) {
   const keys = Object.keys(value);
-  const [activeKey, setActiveKey] = useState(keys[0]);
-  const safeActiveKey = keys.includes(activeKey) ? activeKey : keys[0];
 
   return (
-    <div>
-      <div className="tab-bar" role="tablist">
+    <SuggestionsContext.Provider value={suggestions}>
+      <div className="form-sections">
         {keys.map((key) => {
           const Icon = getFieldIcon(key);
           return (
-            <button
-              key={key}
-              role="tab"
-              type="button"
-              className={`tab${key === safeActiveKey ? " tab-active" : ""}`}
-              aria-selected={key === safeActiveKey}
-              onClick={() => setActiveKey(key)}
-            >
-              <Icon size={15} />
-              {humanize(key)}
-              {hasContent(value[key]) && <span className="tab-dot-filled" />}
-            </button>
+            <section className="form-section" key={key} aria-labelledby={`section-${key}`}>
+              <h2 className="form-section-title" id={`section-${key}`}>
+                <Icon size={17} />
+                {humanize(key)}
+              </h2>
+              <SchemaField
+                fieldKey={key}
+                value={value[key]}
+                onChange={(next) => onChange({ ...value, [key]: next })}
+                hideLabel
+              />
+            </section>
           );
         })}
       </div>
-      <div className="tab-panel" key={safeActiveKey}>
-        <SchemaField
-          fieldKey={safeActiveKey}
-          value={value[safeActiveKey]}
-          onChange={(next) => onChange({ ...value, [safeActiveKey]: next })}
-          hideLabel
-        />
-      </div>
-    </div>
+    </SuggestionsContext.Provider>
   );
 }

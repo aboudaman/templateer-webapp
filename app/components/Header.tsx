@@ -1,30 +1,30 @@
 import Link from "next/link";
-import { LogIn, LogOut, Sparkles, CreditCard } from "lucide-react";
-import { auth, signIn, signOut } from "@/lib/auth";
-import { isActiveSubscriber, countAiDraftsThisMonth, FREE_AI_DRAFTS_PER_MONTH } from "@/lib/usage";
+import Logo from "@/app/components/Logo";
+import { LogIn, LogOut, Sparkles, CreditCard, UserPlus, ShieldCheck } from "lucide-react";
+import { auth, signOut } from "@/lib/auth";
+import { isAdmin, hasStripeBilling, aiDraftUsage } from "@/lib/usage";
 
 export default async function Header() {
   const session = await auth();
 
   return (
     <header className="site-header">
-      <Link href="/" className="site-logo">
-        Templateer
-      </Link>
+      <Logo />
       <div className="site-header-right">
         {session?.user?.id ? (
           <SignedInStatus userId={session.user.id} name={session.user.name} email={session.user.email} />
         ) : (
-          <form
-            action={async () => {
-              "use server";
-              await signIn("google");
-            }}
-          >
-            <button type="submit" className="ghost-button">
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <Link href="/pricing" className="ghost-button">
+              <Sparkles size={14} /> Pricing
+            </Link>
+            <Link href="/sign-in" className="ghost-button">
               <LogIn size={14} /> Sign in
-            </button>
-          </form>
+            </Link>
+            <Link href="/register" className="ghost-button">
+              <UserPlus size={14} /> Create account
+            </Link>
+          </div>
         )}
       </div>
     </header>
@@ -40,34 +40,48 @@ async function SignedInStatus({
   name?: string | null;
   email?: string | null;
 }) {
-  const subscribed = await isActiveSubscriber(userId);
-  const used = subscribed ? 0 : await countAiDraftsThisMonth(userId);
+  const [usage, admin, billing] = await Promise.all([
+    aiDraftUsage(userId),
+    isAdmin(userId),
+    hasStripeBilling(userId),
+  ]);
+  const { subscribed, used, limit } = usage;
 
   return (
     <div className="site-header-user">
       <span className="site-header-usage">
-        {subscribed ? (
+        {admin ? (
           <>
             <Sparkles size={13} /> Unlimited AI drafts
           </>
+        ) : subscribed ? (
+          <>
+            <Sparkles size={13} /> {used}/{limit} AI drafts this month
+          </>
         ) : (
           <>
-            <Sparkles size={13} /> {used}/{FREE_AI_DRAFTS_PER_MONTH} AI drafts this month
+            <Sparkles size={13} /> {used}/{limit} free AI draft
           </>
         )}
       </span>
 
-      {subscribed ? (
+      {admin && (
+        <Link href="/admin" className="ghost-button">
+          <ShieldCheck size={14} /> Admin
+        </Link>
+      )}
+
+      {billing ? (
         <form action="/api/stripe/portal" method="POST">
           <button type="submit" className="ghost-button">
             <CreditCard size={14} /> Manage billing
           </button>
         </form>
-      ) : (
+      ) : !subscribed ? (
         <Link href="/pricing" className="ghost-button">
           <Sparkles size={14} /> Upgrade
         </Link>
-      )}
+      ) : null}
 
       <span className="site-header-name" title={email ?? undefined}>
         {name ?? email}

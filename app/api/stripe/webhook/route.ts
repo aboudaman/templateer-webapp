@@ -31,6 +31,8 @@ async function upsertFromSubscription(userId: string, sub: Stripe.Subscription) 
     .onConflictDoUpdate({
       target: subscriptions.userId,
       set: {
+        // Also replaces the placeholder customer on a plan an admin gave before the person subscribed.
+        stripeCustomerId: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
         stripeSubscriptionId: sub.id,
         status: toOurStatus(sub.status),
         currentPeriodEnd: currentPeriodEnd ? new Date(currentPeriodEnd * 1000) : null,

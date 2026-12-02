@@ -1,0 +1,45 @@
+/* The content column is 960px wide and centred, so the margins either side are free space. */
+.back-pin {
+    position: fixed;
+    top: 88px;
+    right: max(8px, calc((100vw - 960px) / 2 - 44px));
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+
+.back-pin:hover {
+    color: var(--page-accent, var(--accent-default));
+    border-color: var(--page-accent, var(--accent-default));
+    transform: translateX(-2px);
+}
+
+.back-pin span {
+    display: none;
+}
+
+/* Wide screens: the margin is big enough for the full label, still clear of the content. */
+@media (min-width: 1260px) {
+    .back-pin {
+        right: calc((100vw - 960px) / 2 - 156px);
+        width: auto;
+        height: auto;
+        padding: 8px 14px 8px 11px;
+    }
+    .back-pin span {
+        display: inline;
+    }
+}

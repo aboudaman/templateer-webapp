@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { subscriptions } from "@/lib/db/schema";
+import { isManualCustomer } from "@/lib/usage";
 
 export async function POST() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -19,7 +20,7 @@ export async function POST() {
     .where(eq(subscriptions.userId, session.user.id))
     .limit(1);
 
-  if (!row) {
+  if (!row || isManualCustomer(row.stripeCustomerId)) {
     return NextResponse.redirect(`${appUrl}/pricing?error=no-billing-account`, { status: 303 });
   }
 

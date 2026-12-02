@@ -23,7 +23,9 @@ export interface ContactInfo {
 export interface LineItem {
   description: string;
   quantity: number;
+  unit?: string; // e.g. "hours", "days", "items"
   unitPrice: number;
+  taxable?: string; // "Yes" (default) or "No" for lines the tax rate shouldn't apply to
 }
 
 // ---------- 1 & 2. Resume (ATS + Modern share one schema, differ by renderer style) ----------
@@ -65,26 +67,43 @@ export interface CoverLetterData {
 // ---------- 4 & 5. Invoice (freelancer + business share one schema) ----------
 
 export interface InvoiceData {
-  invoiceNumber: string;
-  issueDate: string;
-  dueDate: string;
+  details: {
+    invoiceNumber: string;
+    issueDate: string;
+    dueDate: string;
+    paymentTerms?: string; // e.g. "Net 30"
+    currency?: string; // ISO code, e.g. "USD" (see lib/invoice/currencies.ts)
+    taxLabel?: string; // e.g. "VAT", "GST", "Sales tax"
+    taxRatePercent?: number;
+    discountPercent?: number; // taken off the subtotal before tax
+    reference?: string; // client's PO number or project reference
+  };
   from: {
     name: string;
     address?: string;
     email?: string;
+    phone?: string;
+    taxId?: string; // VAT / GST / tax number
+    registrationNumber?: string; // company registration number
   };
   billTo: {
     name: string;
     address?: string;
     email?: string;
+    taxId?: string;
   };
   lineItems: LineItem[];
-  taxRatePercent?: number;
-  notes?: string;
-  paymentTerms?: string; // e.g. "Net 30"
+  payment: {
+    paymentDetails?: string; // bank / payment instructions
+    notes?: string;
+  };
+  design?: {
+    style: "Clean" | "Formal";
+    accentColor: string; // "#RRGGBB"
+  };
 }
 
-export type InvoiceStyle = "freelancer" | "business";
+export type { InvoiceStyle } from "../invoice/palette";
 
 // ---------- 6. Project charter ----------
 
@@ -154,8 +173,7 @@ export type TemplateId =
   | "resume-ats"
   | "resume-modern"
   | "cover-letter"
-  | "invoice-freelancer"
-  | "invoice-business"
+  | "invoice"
   | "project-charter"
   | "status-report"
   | "meeting-minutes"
@@ -165,8 +183,7 @@ export const TEMPLATE_IDS: TemplateId[] = [
   "resume-ats",
   "resume-modern",
   "cover-letter",
-  "invoice-freelancer",
-  "invoice-business",
+  "invoice",
   "project-charter",
   "status-report",
   "meeting-minutes",

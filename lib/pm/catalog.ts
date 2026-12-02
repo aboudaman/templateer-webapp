@@ -1,0 +1,822 @@
+import type { Block, PmTemplate, PmTemplateSummary } from "./types";
+
+/*
+ * Blank, PMBOK-aligned templates. Each one is a list of blocks that the same data renders three ways:
+ * the on-page preview, a Word file, or an Excel file. Add a template by adding an entry here.
+ * Not an official PMI product; the structure follows the knowledge areas and process groups in the PMBOK Guide.
+ */
+
+const F = (...items: string[]): Block => ({ kind: "fields", items });
+const T = (label: string, hint: string, lines = 5): Block => ({ kind: "text", label, hint, lines });
+const G = (label: string | undefined, cols: string[], rows = 5, extra: Partial<Extract<Block, { kind: "table" }>> = {}): Block => ({
+  kind: "table",
+  label,
+  cols,
+  rows,
+  ...extra,
+});
+const C = (label: string, items: string[]): Block => ({ kind: "checklist", label, items });
+
+const PROJECT = F("Project name", "Project manager", "Date", "Version");
+const SIGN = G("Approval", ["Name", "Role", "Decision", "Signature", "Date"], 3);
+const AREAS_OF_IMPACT = ["Scope", "Schedule", "Cost", "Quality", "Resources", "Risk"];
+
+export const PM_TEMPLATES: PmTemplate[] = [
+  // ---------------- Integration ----------------
+  {
+    slug: "business-case",
+    name: "Business Case",
+    area: "Integration",
+    group: "Initiating",
+    format: "docx",
+    description: "Justifies why the project should start: the problem, the options, the cost and the expected benefit.",
+    keywords: "justification feasibility",
+    blocks: [
+      F("Project name", "Prepared by", "Sponsor", "Date"),
+      T("Problem or opportunity", "What is wrong today, or what chance is being missed, and for whom?"),
+      T("Objectives and expected benefits", "What the project should achieve, and how each benefit will be measured."),
+      T("Options considered", "Each option, including doing nothing, with its main advantages and drawbacks."),
+      T("Recommended option", "Which option you recommend and why."),
+      T("Cost and benefit summary", "Estimated cost, expected return and payback period."),
+      T("Assumptions and constraints", "What you are taking for granted, and the limits you must work within."),
+      T("Risks", "The main risks to the benefits and how they could be handled."),
+      SIGN,
+    ],
+  },
+  {
+    slug: "benefits-management-plan",
+    name: "Benefits Management Plan",
+    area: "Integration",
+    group: "Planning",
+    format: "docx",
+    description: "Describes how and when the project's benefits will be delivered, measured and owned.",
+    blocks: [
+      PROJECT,
+      T("Target benefits", "The business value the project is meant to create."),
+      G("Benefits register", ["Benefit", "Metric", "Baseline", "Target", "Owner", "Date expected"], 5),
+      T("Measurement approach", "How and how often each benefit is measured, and who reports it."),
+      T("Assumptions and risks", "What must stay true for the benefits to appear."),
+    ],
+  },
+  {
+    slug: "project-management-plan",
+    name: "Project Management Plan",
+    area: "Integration",
+    group: "Planning",
+    format: "docx",
+    description: "The master plan: how the project is executed, monitored and controlled, with links to the subsidiary plans.",
+    keywords: "pmp master plan",
+    blocks: [
+      PROJECT,
+      T("Project overview", "Purpose, objectives and the main deliverables."),
+      T("Life cycle and approach", "Predictive, agile or hybrid, and the phases or iterations."),
+      T("Scope, schedule and cost baselines", "Where each baseline is kept and how it is approved."),
+      C("Subsidiary plans", [
+        "Scope management plan",
+        "Requirements management plan",
+        "Schedule management plan",
+        "Cost management plan",
+        "Quality management plan",
+        "Resource management plan",
+        "Communications management plan",
+        "Risk management plan",
+        "Procurement management plan",
+        "Stakeholder engagement plan",
+      ]),
+      T("Change management approach", "How change requests are raised, assessed, approved and tracked."),
+      T("Performance review", "How often progress is reviewed, with whom, and what happens when the project drifts."),
+      SIGN,
+    ],
+  },
+  {
+    slug: "assumption-log",
+    name: "Assumption Log",
+    area: "Integration",
+    group: "Initiating",
+    format: "xlsx",
+    description: "Records what the project assumes to be true, who owns checking it, and whether it held.",
+    blocks: [
+      F("Project name", "Project manager"),
+      G(undefined, ["ID", "Assumption", "Category", "Owner", "Date logged", "Check by", "Status", "Notes"], 20),
+    ],
+  },
+  {
+    slug: "decision-log",
+    name: "Decision Log",
+    area: "Integration",
+    group: "Executing",
+    format: "xlsx",
+    description: "Keeps a record of project decisions, who made them and why.",
+    blocks: [
+      F("Project name", "Project manager"),
+      G(undefined, ["ID", "Date", "Decision", "Context and reason", "Made by", "Impact", "Status"], 20),
+    ],
+  },
+  {
+    slug: "issue-log",
+    name: "Issue Log",
+    area: "Integration",
+    group: "Monitoring & Controlling",
+    format: "xlsx",
+    description: "Tracks problems that have already happened, with an owner, an action and a due date.",
+    keywords: "issue register",
+    blocks: [
+      F("Project name", "Project manager"),
+      G(undefined, ["ID", "Issue", "Raised by", "Date raised", "Priority", "Owner", "Action", "Due date", "Status", "Overdue", "Resolution"], 20, {
+        calc: {
+          Overdue: 'IF(AND({Due date}<>"",TODAY()>{Due date},{Status}<>"Closed",{Status}<>"Resolved"),"Overdue "&(TODAY()-{Due date})&" days","")',
+        },
+        cf: [{ col: "Overdue", when: 'LEFT({Overdue},7)="Overdue"', color: "red" }],
+        note: "The Excel file flags an issue as overdue when its due date has passed and its status is not Closed or Resolved.",
+      }),
+    ],
+  },
+  {
+    slug: "change-request-form",
+    name: "Change Request Form",
+    area: "Integration",
+    group: "Monitoring & Controlling",
+    format: "docx",
+    description: "Proposes a change to scope, schedule, cost or quality and records the impact and the decision.",
+    keywords: "change control",
+    blocks: [
+      F("Change ID", "Project name", "Requested by", "Date requested"),
+      T("Description of the change", "What exactly would change?", 4),
+      T("Reason for the change", "What problem does it solve, or what does it make possible?", 4),
+      G("Impact", ["Area", "Impact"], 6, { firstCol: AREAS_OF_IMPACT }),
+      T("Alternatives considered", "Other ways to get the same result, and why they were set aside.", 3),
+      SIGN,
+    ],
+  },
+  {
+    slug: "change-log",
+    name: "Change Log",
+    area: "Integration",
+    group: "Monitoring & Controlling",
+    format: "xlsx",
+    description: "A running list of every change request and what was decided.",
+    blocks: [
+      F("Project name", "Project manager"),
+      G(undefined, ["ID", "Date", "Description", "Requested by", "Impact", "Decision", "Decision date", "Status", "Days waiting"], 20, {
+        calc: { "Days waiting": 'IF(AND({Date}<>"",{Decision date}=""),TODAY()-{Date},"")' },
+        cf: [{ col: "Days waiting", when: 'AND(ISNUMBER({Days waiting}),{Days waiting}>14)', color: "amber" }],
+        note: "The Excel file counts how many days each request has waited for a decision, and highlights any over 14 days.",
+      }),
+    ],
+  },
+  {
+    slug: "project-kickoff-agenda",
+    name: "Project Kickoff Agenda",
+    area: "Integration",
+    group: "Initiating",
+    format: "docx",
+    description: "A timed agenda for the first meeting with the team and stakeholders.",
+    blocks: [
+      F("Project name", "Date and time", "Location or link", "Facilitator"),
+      T("Goal of the meeting", "What the group should leave the meeting knowing and having agreed.", 3),
+      G("Agenda", ["Time", "Topic", "Lead", "Notes"], 8),
+      T("Questions to settle", "Open points to raise or decide at the meeting.", 4),
+    ],
+  },
+  {
+    slug: "lessons-learned-register",
+    name: "Lessons Learned Register",
+    area: "Integration",
+    group: "Closing",
+    format: "xlsx",
+    description: "Captures what went well and what to change, during the project and at the end.",
+    keywords: "retrospective",
+    blocks: [
+      F("Project name", "Project manager"),
+      G(undefined, ["ID", "Date", "Phase", "Category", "What happened", "Impact", "Lesson", "Recommendation", "Owner"], 20),
+    ],
+  },
+  {
+    slug: "project-closure-report",
+    name: "Project Closure Report",
+    area: "Integration",
+    group: "Closing",
+    format: "docx",
+    description: "Summarises how the project ended: results against objectives, final cost and schedule, and open items.",
+    keywords: "close out final report",
+    blocks: [
+      PROJECT,
+      T("Summary", "What the project set out to do and how it finished."),
+      G("Objectives and results", ["Objective", "Target", "Result", "Met? (yes or no)"], 5),
+      T("Deliverables accepted", "What was delivered and who accepted it."),
+      T("Final schedule and cost", "Planned against actual, with reasons for any gap."),
+      T("Open items and handover", "Anything left to finish, and who takes it over."),
+      T("Lessons learned", "The three or four lessons most worth passing on."),
+      SIGN,
+    ],
+  },
+
+  // ---------------- Scope ----------------
+  {
+    slug: "scope-management-plan",
+    name: "Scope Management Plan",
+    area: "Scope",
+    group: "Planning",
+    format: "docx",
+    description: "Explains how scope will be defined, broken down, validated and controlled.",
+    blocks: [
+      PROJECT,
+      T("Defining scope", "How the scope statement is prepared and who approves it."),
+      T("Creating the WBS", "How the work breakdown structure is built and maintained."),
+      T("Maintaining the scope baseline", "Who can change it, and how it is kept up to date."),
+      T("Handling scope change", "How a request to add or remove scope is assessed."),
+      T("Accepting deliverables", "How deliverables are checked and formally accepted."),
+    ],
+  },
+  {
+    slug: "requirements-management-plan",
+    name: "Requirements Management Plan",
+    area: "Scope",
+    group: "Planning",
+    format: "docx",
+    description: "Sets out how requirements are collected, analysed, prioritised, traced and changed.",
+    blocks: [
+      PROJECT,
+      T("Collecting requirements", "Which methods you will use: interviews, workshops, surveys, prototypes."),
+      T("Analysing and prioritising", "How requirements are ranked and who decides."),
+      T("Traceability", "How each requirement is tracked from source to delivery and test."),
+      T("Changing requirements", "How a change is requested, approved and recorded."),
+      T("Reporting", "How requirement status is reported, and how often."),
+    ],
+  },
+  {
+    slug: "requirements-documentation",
+    name: "Requirements Documentation",
+    area: "Scope",
+    group: "Planning",
+    format: "xlsx",
+    description: "A list of requirements with source, priority and acceptance criteria.",
+    keywords: "requirements register",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["ID", "Requirement", "Type", "Source", "Priority", "Acceptance criteria", "Status"], 25),
+    ],
+  },
+  {
+    slug: "requirements-traceability-matrix",
+    name: "Requirements Traceability Matrix",
+    area: "Scope",
+    group: "Monitoring & Controlling",
+    format: "xlsx",
+    description: "Links each requirement to its objective, deliverable and test so none is lost.",
+    keywords: "rtm",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["Requirement ID", "Description", "Business objective", "WBS deliverable", "Design reference", "Test case", "Status"], 25),
+    ],
+  },
+  {
+    slug: "project-scope-statement",
+    name: "Project Scope Statement",
+    area: "Scope",
+    group: "Planning",
+    format: "docx",
+    description: "Describes the deliverables, what is in and out of scope, and how the work will be accepted.",
+    blocks: [
+      PROJECT,
+      T("Scope description", "The product or result, in a few clear sentences."),
+      T("Deliverables", "Each deliverable the project will produce."),
+      T("Acceptance criteria", "What must be true for a deliverable to be accepted."),
+      T("Exclusions", "What is deliberately not part of the project."),
+      T("Constraints", "Fixed limits on time, budget, people or technology."),
+      T("Assumptions", "What you are taking as true for planning."),
+    ],
+  },
+  {
+    slug: "wbs-dictionary",
+    name: "WBS Dictionary",
+    area: "Scope",
+    group: "Planning",
+    format: "xlsx",
+    description: "Describes each work package in the work breakdown structure in detail.",
+    keywords: "work breakdown structure",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["WBS ID", "Work package", "Description", "Acceptance criteria", "Responsible", "Effort (days)", "Cost", "Milestones", "Dependencies"], 20),
+    ],
+  },
+  {
+    slug: "deliverable-acceptance-form",
+    name: "Deliverable Acceptance Form",
+    area: "Scope",
+    group: "Monitoring & Controlling",
+    format: "docx",
+    description: "Records a customer's check of a deliverable against its acceptance criteria.",
+    keywords: "sign off validate scope",
+    blocks: [
+      F("Project name", "Deliverable", "Submitted by", "Date submitted"),
+      G("Acceptance criteria", ["Criterion", "Met? (yes or no)", "Comment"], 6),
+      T("Decision and conditions", "Accepted, accepted with conditions, or rejected, and why.", 3),
+      SIGN,
+    ],
+  },
+
+  // ---------------- Schedule ----------------
+  {
+    slug: "schedule-management-plan",
+    name: "Schedule Management Plan",
+    area: "Schedule",
+    group: "Planning",
+    format: "docx",
+    description: "Defines how the schedule is built, tracked and changed.",
+    blocks: [
+      PROJECT,
+      T("Scheduling method and tool", "For example critical path, Kanban or sprints, and the software you use."),
+      T("Units and accuracy", "Hours, days or weeks, and how precise estimates need to be."),
+      T("Release and iteration planning", "How work is grouped into releases, phases or sprints."),
+      T("Control thresholds", "How far the schedule can slip before action is needed."),
+      T("Reporting", "How schedule progress is reported, and how often."),
+      T("Schedule changes", "Who can approve a change to the baseline."),
+    ],
+  },
+  {
+    slug: "activity-list",
+    name: "Activity List",
+    area: "Schedule",
+    group: "Planning",
+    format: "xlsx",
+    description: "Lists every activity needed to deliver the work packages, with duration and owner.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["ID", "Activity", "WBS ID", "Description", "Predecessor", "Start date", "Duration (days)", "Finish date", "Resource", "Owner"], 25, {
+        calc: { "Finish date": 'IF(OR({Start date}="",{Duration (days)}=""),"",WORKDAY({Start date},MAX({Duration (days)}-1,0)))' },
+        note: "The Excel file calculates the finish date from the start date and duration, skipping weekends.",
+      }),
+    ],
+  },
+  {
+    slug: "milestone-list",
+    name: "Milestone List",
+    area: "Schedule",
+    group: "Planning",
+    format: "xlsx",
+    description: "Key dates the project must reach, with planned, forecast and actual dates.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["ID", "Milestone", "Description", "Planned date", "Forecast date", "Actual date", "Variance (days)", "Status", "Mandatory (yes or no)"], 15, {
+        calc: {
+          "Variance (days)": 'IF({Planned date}="","",IF({Actual date}<>"",{Actual date}-{Planned date},IF({Forecast date}<>"",{Forecast date}-{Planned date},"")))',
+          Status: 'IF({Milestone}="","",IF({Actual date}<>"","Achieved",IF({Planned date}="","",IF(AND({Forecast date}<>"",{Forecast date}>{Planned date}),"Late forecast",IF(TODAY()>{Planned date},"Overdue","On track")))))',
+        },
+        cf: [
+          { col: "Status", when: '{Status}="Achieved"', color: "green" },
+          { col: "Status", when: '{Status}="On track"', color: "green" },
+          { col: "Status", when: '{Status}="Late forecast"', color: "amber" },
+          { col: "Status", when: '{Status}="Overdue"', color: "red" },
+        ],
+        note: "The Excel file works out variance and a green, amber or red status from your planned, forecast and actual dates.",
+      }),
+    ],
+  },
+  {
+    slug: "project-schedule",
+    name: "Project Schedule",
+    area: "Schedule",
+    group: "Planning",
+    format: "xlsx",
+    description: "A task list with a weekly Gantt chart, progress bars and automatic status in Excel.",
+    keywords: "gantt timeline plan",
+    blocks: [
+      F("Project name", "Project manager", "Start date"),
+      G(undefined, ["Task", "Start", "End", "Duration (days)", "Owner", "% complete", "Progress", "Status", "Notes"], 25, {
+        calc: {
+          "Duration (days)": 'IF(OR({Start}="",{End}=""),"",{End}-{Start}+1)',
+          Progress: 'IF({% complete}="","",REPT("█",MIN(10,MAX(0,ROUND(N({% complete})*10,0))))&REPT("░",10-MIN(10,MAX(0,ROUND(N({% complete})*10,0)))))',
+          Status: 'IF({Task}="","",IF(N({% complete})>=1,"Done",IF(OR({Start}="",{End}=""),"",IF(TODAY()>{End},"Late",IF(TODAY()>={Start},"In progress","Not started")))))',
+        },
+        pct: ["% complete"],
+        bars: ["Progress"],
+        cf: [
+          { col: "Status", when: '{Status}="Done"', color: "green" },
+          { col: "Status", when: '{Status}="In progress"', color: "green" },
+          { col: "Status", when: '{Status}="Late"', color: "red" },
+        ],
+        gantt: { start: "Start", end: "End", progress: "% complete", weeks: 26 },
+        note: "The Excel file adds a weekly Gantt chart that shades itself from your start and end dates, shows progress in a darker colour and marks the current week. Status is worked out for you.",
+      }),
+    ],
+  },
+
+  // ---------------- Cost ----------------
+  {
+    slug: "cost-management-plan",
+    name: "Cost Management Plan",
+    area: "Cost",
+    group: "Planning",
+    format: "docx",
+    description: "Sets out how costs are estimated, budgeted and controlled.",
+    blocks: [
+      PROJECT,
+      T("Units and precision", "Currency, rounding and level of detail."),
+      T("Estimating method", "For example analogous, parametric or bottom-up, and who prepares estimates."),
+      T("Control thresholds", "How far costs can drift from the budget before action is needed."),
+      T("Funding and reporting", "How the budget is released and how spending is reported."),
+      T("Cost changes", "Who can approve a change to the budget."),
+    ],
+  },
+  {
+    slug: "cost-estimate-worksheet",
+    name: "Cost Estimate Worksheet",
+    area: "Cost",
+    group: "Planning",
+    format: "xlsx",
+    description: "Itemised estimate with quantity and unit cost. Totals are calculated for you.",
+    blocks: [
+      F("Project name", "Prepared by", "Currency"),
+      G(undefined, ["Item", "Category", "Quantity", "Unit", "Unit cost", "Total", "Basis of estimate"], 25, {
+        calc: { Total: 'IF(OR({Quantity}="",{Unit cost}=""),"",{Quantity}*{Unit cost})' },
+        sum: ["Total"],
+      }),
+    ],
+  },
+  {
+    slug: "project-budget",
+    name: "Project Budget",
+    area: "Cost",
+    group: "Planning",
+    format: "xlsx",
+    description: "Budget against actual spending, with variance, a percent-used bar and a status flag.",
+    keywords: "budget tracker",
+    blocks: [
+      F("Project name", "Prepared by", "Currency"),
+      G(undefined, ["Category", "Description", "Budget", "Actual", "Variance", "% used", "Used", "Status"], 20, {
+        calc: {
+          Variance: 'IF({Budget}="","",{Budget}-{Actual})',
+          "% used": 'IF(OR({Budget}="",{Budget}=0),"",{Actual}/{Budget})',
+          Used: 'IF({% used}="","",REPT("█",MIN(10,MAX(0,ROUND(N({% used})*10,0))))&REPT("░",10-MIN(10,MAX(0,ROUND(N({% used})*10,0)))))',
+          Status: 'IF({% used}="","",IF({% used}>1,"Over budget",IF({% used}>=0.8,"Watch","OK")))',
+        },
+        sum: ["Budget", "Actual", "Variance"],
+        bars: ["Used"],
+        cf: [
+          { col: "Status", when: '{Status}="OK"', color: "green" },
+          { col: "Status", when: '{Status}="Watch"', color: "amber" },
+          { col: "Status", when: '{Status}="Over budget"', color: "red" },
+          { col: "Variance", when: 'AND(ISNUMBER({Variance}),{Variance}<0)', color: "red" },
+        ],
+        note: "The Excel file shows a progress bar for how much of each budget is used, and flags Watch from 80% and Over budget above 100%.",
+      }),
+    ],
+  },
+  {
+    slug: "earned-value-worksheet",
+    name: "Earned Value Worksheet",
+    area: "Cost",
+    group: "Monitoring & Controlling",
+    format: "xlsx",
+    description: "Enter planned value, earned value and actual cost each period. Variances and indexes are calculated.",
+    keywords: "evm cpi spi cv sv",
+    blocks: [
+      F("Project name", "Prepared by", "Budget at completion (BAC)"),
+      G(undefined, ["Period", "PV", "EV", "AC", "CV", "SV", "CPI", "SPI", "Cost status", "Schedule status"], 12, {
+        cf: [
+          { col: "Cost status", when: '{Cost status}="On budget"', color: "green" },
+          { col: "Cost status", when: '{Cost status}="Watch"', color: "amber" },
+          { col: "Cost status", when: '{Cost status}="Over budget"', color: "red" },
+          { col: "Schedule status", when: '{Schedule status}="On schedule"', color: "green" },
+          { col: "Schedule status", when: '{Schedule status}="Watch"', color: "amber" },
+          { col: "Schedule status", when: '{Schedule status}="Behind"', color: "red" },
+        ],
+        note: "The Excel file calculates CV, SV, CPI and SPI each period and flags cost and schedule: green at 1.0 or above, amber from 0.9, red below.",
+        calc: {
+          "Cost status": 'IF({CPI}="","",IF({CPI}>=1,"On budget",IF({CPI}>=0.9,"Watch","Over budget")))',
+          "Schedule status": 'IF({SPI}="","",IF({SPI}>=1,"On schedule",IF({SPI}>=0.9,"Watch","Behind")))',
+          CV: 'IF(OR({EV}="",{AC}=""),"",{EV}-{AC})',
+          SV: 'IF(OR({EV}="",{PV}=""),"",{EV}-{PV})',
+          CPI: 'IF(OR({EV}="",{AC}="",{AC}=0),"",{EV}/{AC})',
+          SPI: 'IF(OR({EV}="",{PV}="",{PV}=0),"",{EV}/{PV})',
+        },
+      }),
+    ],
+  },
+
+  // ---------------- Quality ----------------
+  {
+    slug: "quality-management-plan",
+    name: "Quality Management Plan",
+    area: "Quality",
+    group: "Planning",
+    format: "docx",
+    description: "Defines the quality standards, and how quality will be assured and controlled.",
+    blocks: [
+      PROJECT,
+      T("Quality policy and standards", "The standards the project and its deliverables must meet."),
+      T("Roles and responsibilities", "Who owns quality, who reviews and who approves."),
+      T("Quality assurance activities", "Audits and process reviews that confirm the work is done properly."),
+      T("Quality control activities", "Inspections and tests that check deliverables."),
+      T("Continuous improvement", "How problems found are fed back into the way the team works."),
+    ],
+  },
+  {
+    slug: "quality-metrics",
+    name: "Quality Metrics",
+    area: "Quality",
+    group: "Planning",
+    format: "xlsx",
+    description: "Defines what will be measured, how, and what counts as acceptable.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["Metric", "Definition", "Measurement method", "Target", "Tolerance", "Frequency", "Owner"], 15),
+    ],
+  },
+  {
+    slug: "quality-checklist",
+    name: "Quality Checklist",
+    area: "Quality",
+    group: "Executing",
+    format: "docx",
+    description: "A review checklist for a deliverable, ready to adapt to your own criteria.",
+    blocks: [
+      F("Project name", "Deliverable", "Reviewer", "Date"),
+      C("Checks", [
+        "Meets the agreed requirements",
+        "Follows the agreed standards and templates",
+        "Reviewed by a second person",
+        "Tested, with results recorded",
+        "Defects found are logged and resolved",
+        "Documentation is complete and current",
+        "Ready for acceptance by the customer",
+      ]),
+      T("Comments", "Anything the reviewer wants to record.", 4),
+    ],
+  },
+  {
+    slug: "quality-audit-report",
+    name: "Quality Audit Report",
+    area: "Quality",
+    group: "Monitoring & Controlling",
+    format: "docx",
+    description: "Records the findings of a quality audit and the actions agreed.",
+    blocks: [
+      F("Project name", "Audit date", "Auditor", "Area audited"),
+      T("Scope of the audit", "What was reviewed and against which standard.", 3),
+      G("Findings", ["Ref", "Finding", "Severity", "Recommendation", "Owner", "Due date"], 6),
+      T("Conclusion", "Overall result and any follow-up audit needed.", 3),
+    ],
+  },
+
+  // ---------------- Resources ----------------
+  {
+    slug: "resource-management-plan",
+    name: "Resource Management Plan",
+    area: "Resources",
+    group: "Planning",
+    format: "docx",
+    description: "Explains how people and physical resources are identified, acquired, developed and released.",
+    blocks: [
+      PROJECT,
+      T("Roles and responsibilities", "Each role, its authority and what it is accountable for."),
+      T("Acquiring resources", "How people, equipment and materials are obtained."),
+      T("Training and development", "Skills the team needs and how they will build them."),
+      T("Team management", "How performance is managed and recognised, and conflict handled."),
+      T("Releasing resources", "How and when people and equipment are released from the project."),
+    ],
+  },
+  {
+    slug: "resource-requirements",
+    name: "Resource Requirements",
+    area: "Resources",
+    group: "Planning",
+    format: "xlsx",
+    description: "Lists the people, equipment and materials each activity needs.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["Activity or work package", "Resource", "Type", "Quantity", "Unit", "Needed from", "Needed until", "Rate", "Source"], 20),
+    ],
+  },
+  {
+    slug: "team-charter",
+    name: "Team Charter",
+    area: "Resources",
+    group: "Planning",
+    format: "docx",
+    description: "The team's agreed values, ground rules and ways of working.",
+    blocks: [
+      PROJECT,
+      T("Team purpose", "Why the team exists and what it is accountable for.", 3),
+      T("Values", "The behaviours the team commits to.", 3),
+      T("Ground rules", "Working hours, response times and how the team communicates."),
+      T("Decision making", "How decisions are made, and when they are escalated."),
+      T("Resolving conflict", "How disagreements are raised and settled."),
+      T("Meeting norms", "How often the team meets, and what is expected from everyone."),
+      G("Agreed by", ["Name", "Role", "Signature", "Date"], 6),
+    ],
+  },
+  {
+    slug: "team-directory",
+    name: "Team Directory",
+    area: "Resources",
+    group: "Planning",
+    format: "xlsx",
+    description: "Contact details, time zones and availability for everyone on the project.",
+    keywords: "team roster contacts",
+    blocks: [
+      F("Project name", "Updated on"),
+      G(undefined, ["Name", "Role", "Organisation", "Email", "Phone", "Location and time zone", "Availability", "Reports to"], 20),
+    ],
+  },
+
+  // ---------------- Communications ----------------
+  {
+    slug: "communications-management-plan",
+    name: "Communications Management Plan",
+    area: "Communications",
+    group: "Planning",
+    format: "docx",
+    description: "Who needs what information, how, how often and from whom.",
+    keywords: "communication matrix plan",
+    blocks: [
+      PROJECT,
+      T("Communication objectives", "What communication should achieve for this project.", 3),
+      G("Communication matrix", ["Information", "Audience", "Method", "Frequency", "Owner", "Format"], 8),
+      T("Escalation", "When and how an issue is raised to a higher level.", 3),
+      T("Feedback", "How stakeholders can respond, and how the plan is improved.", 3),
+      T("Constraints", "Language, confidentiality or tool limits to keep in mind.", 3),
+    ],
+  },
+
+  // ---------------- Stakeholders ----------------
+  {
+    slug: "stakeholder-register",
+    name: "Stakeholder Register",
+    area: "Stakeholders",
+    group: "Initiating",
+    format: "xlsx",
+    description: "Lists everyone affected by the project, with their influence, interest and expectations.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["ID", "Name", "Role and organisation", "Contact", "Requirements", "Expectations", "Influence (high, medium, low)", "Interest (high, medium, low)", "Notes"], 20),
+    ],
+  },
+  {
+    slug: "stakeholder-engagement-plan",
+    name: "Stakeholder Engagement Plan",
+    area: "Stakeholders",
+    group: "Planning",
+    format: "xlsx",
+    description: "Compares each stakeholder's current and wanted level of engagement, and how to close the gap.",
+    blocks: [
+      F("Project name", "Prepared by"),
+      G(undefined, ["Stakeholder", "Current engagement", "Desired engagement", "Strategy", "Owner", "Frequency"], 20),
+    ],
+  },
+  {
+    slug: "stakeholder-analysis-grid",
+    name: "Stakeholder Analysis Grid",
+    area: "Stakeholders",
+    group: "Planning",
+    format: "docx",
+    description: "Sorts stakeholders by power and interest to decide how closely to manage each.",
+    keywords: "power interest grid",
+    blocks: [
+      PROJECT,
+      G("Power and interest", ["Group", "Approach", "Stakeholders"], 4, {
+        firstCol: [
+          "High power, high interest",
+          "High power, low interest",
+          "Low power, high interest",
+          "Low power, low interest",
+        ],
+      }),
+      T("Notes", "Anything that affects how you manage these groups."),
+    ],
+  },
+
+  // ---------------- Risk ----------------
+  {
+    slug: "risk-management-plan",
+    name: "Risk Management Plan",
+    area: "Risk",
+    group: "Planning",
+    format: "docx",
+    description: "Defines how risks are identified, scored, responded to and tracked.",
+    blocks: [
+      PROJECT,
+      T("Approach", "Methods and tools used to identify and assess risk."),
+      T("Roles and responsibilities", "Who identifies, owns and reviews risks."),
+      T("Timing and budget", "When risk reviews happen and what funds are held for risk."),
+      G("Probability and impact scale", ["Rating", "Probability", "Impact"], 5, {
+        firstCol: ["Very high", "High", "Medium", "Low", "Very low"],
+      }),
+      T("Reporting and tracking", "How risk is reported to the sponsor and stakeholders."),
+    ],
+  },
+  {
+    slug: "risk-register",
+    name: "Risk Register",
+    area: "Risk",
+    group: "Planning",
+    format: "xlsx",
+    description: "Logs risks with probability and impact. Score, rating and a colour-coded heat map are calculated in Excel.",
+    keywords: "risk log",
+    blocks: [
+      F("Project name", "Project manager", "Scale"),
+      G(undefined, ["ID", "Risk description", "Category", "Probability (1 to 5)", "Impact (1 to 5)", "Score", "Rating", "Response strategy", "Response actions", "Owner", "Status"], 25, {
+        calc: {
+          Score: 'IF(OR({Probability (1 to 5)}="",{Impact (1 to 5)}=""),"",{Probability (1 to 5)}*{Impact (1 to 5)})',
+          Rating: 'IF({Score}="","",IF({Score}>=15,"High",IF({Score}>=8,"Medium","Low")))',
+        },
+        cf: [
+          { col: "Score", when: 'AND(ISNUMBER({Score}),{Score}>=15)', color: "red" },
+          { col: "Score", when: 'AND(ISNUMBER({Score}),{Score}>=8,{Score}<15)', color: "amber" },
+          { col: "Score", when: 'AND(ISNUMBER({Score}),{Score}<8)', color: "green" },
+          { col: "Rating", when: '{Rating}="High"', color: "red" },
+          { col: "Rating", when: '{Rating}="Medium"', color: "amber" },
+          { col: "Rating", when: '{Rating}="Low"', color: "green" },
+        ],
+      }),
+      { kind: "heatmap", label: "Risk heat map (number of risks)", probCol: "Probability (1 to 5)", impactCol: "Impact (1 to 5)" },
+    ],
+  },
+  {
+    slug: "risk-response-plan",
+    name: "Risk Response Plan",
+    area: "Risk",
+    group: "Planning",
+    format: "docx",
+    description: "Sets the response, trigger and contingency for each high-priority risk.",
+    blocks: [
+      PROJECT,
+      G("Responses", ["Risk ID", "Strategy", "Actions", "Owner", "Trigger", "Contingency", "Residual risk"], 6),
+      T("Reserves", "Time and money set aside for these risks.", 3),
+    ],
+  },
+
+  // ---------------- Procurement ----------------
+  {
+    slug: "procurement-management-plan",
+    name: "Procurement Management Plan",
+    area: "Procurement",
+    group: "Planning",
+    format: "docx",
+    description: "Explains what will be bought, how suppliers are chosen and how contracts are managed.",
+    blocks: [
+      PROJECT,
+      T("Items to procure", "What will be bought or contracted out, and why."),
+      T("Contract types", "Fixed price, time and materials, or cost reimbursable, and why."),
+      T("Selection process", "How suppliers are found, evaluated and chosen."),
+      T("Roles and approvals", "Who can sign contracts and approve payments."),
+      T("Managing suppliers", "How performance is monitored and issues handled."),
+      T("Risks", "Procurement risks and how they will be managed."),
+    ],
+  },
+  {
+    slug: "procurement-statement-of-work",
+    name: "Procurement Statement of Work",
+    area: "Procurement",
+    group: "Planning",
+    format: "docx",
+    description: "Describes the work or product a supplier is asked to deliver.",
+    keywords: "sow",
+    blocks: [
+      F("Project name", "Prepared by", "Date", "Reference"),
+      T("Scope of work", "What the supplier must do or provide."),
+      T("Deliverables", "Each deliverable with a due date."),
+      T("Period and place of work", "Start and end dates, and where the work is carried out."),
+      T("Acceptance criteria", "How the work will be checked and accepted."),
+      T("Payment terms", "Amounts, milestones and invoicing."),
+      T("Required qualifications", "Skills, certifications or experience the supplier must show."),
+    ],
+  },
+  {
+    slug: "vendor-evaluation-matrix",
+    name: "Vendor Evaluation Matrix",
+    area: "Procurement",
+    group: "Executing",
+    format: "xlsx",
+    description: "Scores suppliers against weighted criteria. Weighted scores and totals are calculated.",
+    keywords: "supplier selection scoring",
+    blocks: [
+      F("Project name", "Prepared by", "Date"),
+      G(undefined, ["Criterion", "Weight %", "Vendor A (1 to 5)", "Vendor B (1 to 5)", "Vendor C (1 to 5)", "A weighted", "B weighted", "C weighted"], 10, {
+        calc: {
+          "A weighted": 'IF(OR({Weight %}="",{Vendor A (1 to 5)}=""),"",{Weight %}*{Vendor A (1 to 5)}/100)',
+          "B weighted": 'IF(OR({Weight %}="",{Vendor B (1 to 5)}=""),"",{Weight %}*{Vendor B (1 to 5)}/100)',
+          "C weighted": 'IF(OR({Weight %}="",{Vendor C (1 to 5)}=""),"",{Weight %}*{Vendor C (1 to 5)}/100)',
+        },
+        sum: ["Weight %", "A weighted", "B weighted", "C weighted"],
+      }),
+    ],
+  },
+];
+
+export function getPmTemplate(slug: string): PmTemplate | undefined {
+  return PM_TEMPLATES.find((t) => t.slug === slug);
+}
+
+export function pmSummaries(): PmTemplateSummary[] {
+  return PM_TEMPLATES.map(({ slug, name, area, group, format, description, keywords }) => ({
+    slug,
+    name,
+    area,
+    group,
+    format,
+    description,
+    keywords,
+  }));
+}

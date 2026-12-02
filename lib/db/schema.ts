@@ -1,7 +1,8 @@
 import {
-  pgTable, text, timestamp, primaryKey, integer, boolean, uuid,
+  pgTable, text, timestamp, primaryKey, integer, uuid, jsonb, index,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import type { InvoiceProfile } from "../invoice/types";
 
 /**
  * Tables below `users` through `verificationTokens` follow the exact shape
@@ -20,6 +21,11 @@ export const users = pgTable("users", {
   // admin page — set manually in the database for whichever account should
   // have it, there is no self-service way to become an admin.
   role: text("role").notNull().default("user"),
+  // Our own addition: only set for accounts created via email+password
+  // registration. Null for anyone who signed up via Google/GitHub — the
+  // Credentials provider's authorize() treats a null hash as "this email
+  // isn't a password account" rather than attempting a comparison.
+  passwordHash: text("password_hash"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -93,3 +99,49 @@ export const aiDraftLogs = pgTable("ai_draft_logs", {
   templateId: text("template_id").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// Saved clients for the invoice tools (Unlimited plan). One row per client.
+export const invoiceClients = pgTable(
+  "invoice_clients",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    email: text("email").notNull().default(""),
+    address: text("address").notNull().default(""),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("invoice_clients_user_idx").on(t.userId)]
+);
+
+// One row per user: automatic invoice numbering plus their saved business details.
+export const invoiceSettings = pgTable("invoice_settings", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  prefix: text("prefix").notNull().default("INV-"),
+  nextNumber: integer("next_number").notNull().default(1),
+  profile: jsonb("profile").$type<InvoiceProfile>(),
+  // The subscriber's saved invoice logo, as a small data URL (PNG or JPEG, resized in the browser).
+  logo: text("logo"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// Messages sent from the public contact form. Stored first, so nothing is lost
+// even if the optional email notification fails or isn't configured yet.
+export const contactMessages = pgTable(
+  "contact_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    subject: text("subject").notNull().default(""),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("contact_messages_created_idx").on(t.createdAt)]
+);

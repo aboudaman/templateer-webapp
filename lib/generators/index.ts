@@ -2,6 +2,7 @@ import { TemplateId } from "../schemas/types";
 import { generateResume } from "./resumeGenerator";
 import { generateCoverLetter } from "./coverLetterGenerator";
 import { generateInvoice } from "./invoiceGenerator";
+import { generateInvoicePdf } from "./invoicePdf";
 import { generateProjectCharter, generateStatusReport, generateMeetingMinutes } from "./pmDocGenerator";
 import { generateRaciMatrix } from "./raciGenerator";
 
@@ -13,6 +14,7 @@ import { generateRaciMatrix } from "./raciGenerator";
  */
 export interface GenerateAssets {
   logoBase64?: string; // full data URL, e.g. "data:image/png;base64,..."
+  format?: "pdf"; // invoices only: produce a PDF instead of the default Excel file
 }
 
 /**
@@ -25,7 +27,7 @@ export async function generateTemplateFile(
   templateId: TemplateId,
   data: any,
   assets: GenerateAssets = {}
-): Promise<{ buffer: Buffer; fileExtension: "docx" | "xlsx" }> {
+): Promise<{ buffer: Buffer; fileExtension: "docx" | "xlsx" | "pdf" }> {
   switch (templateId) {
     case "resume-ats":
       return { buffer: await generateResume(data, "ats"), fileExtension: "docx" };
@@ -33,10 +35,10 @@ export async function generateTemplateFile(
       return { buffer: await generateResume(data, "modern"), fileExtension: "docx" };
     case "cover-letter":
       return { buffer: await generateCoverLetter(data), fileExtension: "docx" };
-    case "invoice-freelancer":
-      return { buffer: await generateInvoice(data, "freelancer", assets.logoBase64), fileExtension: "xlsx" };
-    case "invoice-business":
-      return { buffer: await generateInvoice(data, "business", assets.logoBase64), fileExtension: "xlsx" };
+    case "invoice":
+      // The look (style and brand colour) travels with the data as data.design.
+      if (assets.format === "pdf") return { buffer: await generateInvoicePdf(data, assets.logoBase64), fileExtension: "pdf" };
+      return { buffer: await generateInvoice(data, assets.logoBase64), fileExtension: "xlsx" };
     case "project-charter":
       return { buffer: await generateProjectCharter(data), fileExtension: "docx" };
     case "status-report":

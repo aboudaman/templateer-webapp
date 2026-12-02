@@ -1,17 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  ArrowLeft, Sparkles, PenLine, Download, RotateCcw,
-  CheckCircle2, AlertCircle, ImageUp,
+  Sparkles, PenLine, Download, RotateCcw,
+  CheckCircle2, AlertCircle,
 } from "lucide-react";
 import { TEMPLATE_META, TemplateMeta } from "@/lib/templateMeta";
 import { validateDraft } from "@/lib/validateDraft";
 import { TemplateId } from "@/lib/schemas/types";
 import SchemaForm from "@/app/components/SchemaForm";
 import { CATEGORY_ICONS } from "@/app/components/fieldIcons";
+import BackLink from "@/app/components/BackLink";
+import ResumeWizard from "@/app/components/resume/ResumeWizard";
+import CoverLetterWizard from "@/app/components/resume/CoverLetterWizard";
+import AtsPanel from "@/app/components/resume/AtsPanel";
+import type { Plan } from "@/app/components/resume/JobDescriptionField";
+import { keywordsForSelection, RoleSelection } from "@/lib/resume/categories";
+import { updateWorkspace, useWorkspace } from "@/lib/resume/workspace";
+import InvoiceWizard from "@/app/components/invoice/InvoiceWizard";
+import InvoiceTools from "@/app/components/invoice/InvoiceTools";
+import InvoiceTotals from "@/app/components/invoice/InvoiceTotals";
+import InvoiceLook from "@/app/components/invoice/InvoiceLook";
+import type { InvoiceDesign } from "@/lib/invoice/palette";
+import { useInvoiceTools } from "@/lib/invoice/useInvoiceTools";
+import { applyInvoiceDefaults } from "@/lib/invoice/defaults";
+import type { InvoiceTools as InvoiceToolsData } from "@/lib/invoice/types";
 
 const CATEGORY_COLOR: Record<TemplateMeta["category"], string> = {
   Resume: "var(--accent-resume)",
@@ -25,11 +40,11 @@ type RenderStatus = "idle" | "rendering" | "done" | "error";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2MB
 
-function cloneEmptyData(template: TemplateMeta): Record<string, any> {
+function cloneEmptyData(template: TemplateMeta): Record<string, unknown> {
   return JSON.parse(JSON.stringify(template.emptyData));
 }
 
-async function draftFromPrompt(templateId: string, prompt: string): Promise<Record<string, any>> {
+async function draftFromPrompt(templateId: string, prompt: string): Promise<Record<string, unknown>> {
   const response = await fetch("/api/draft", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -46,13 +61,14 @@ async function draftFromPrompt(templateId: string, prompt: string): Promise<Reco
 async function renderAndDownload(
   templateId: string,
   fileExtension: string,
-  data: Record<string, any>,
-  logoBase64?: string
+  data: Record<string, unknown>,
+  logoBase64?: string,
+  format?: "pdf"
 ): Promise<void> {
   const response = await fetch("/api/render", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ templateId, data, ...(logoBase64 ? { logoBase64 } : {}) }),
+    body: JSON.stringify({ templateId, data, ...(logoBase64 ? { logoBase64 } : {}), ...(format ? { format } : {}) }),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -62,7 +78,7 @@ async function renderAndDownload(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${templateId}.${fileExtension}`;
+  a.download = `${templateId}.${format ?? fileExtension}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -75,14 +91,16 @@ export default function TemplateDetailPage() {
 
   const isPMDoc = template?.category === "PM docs";
   const isInvoice = template?.category === "Invoice";
+  // Resumes (not cover letters) get the role picker, upload, job description and ATS score.
+  const isResume = Boolean(template?.id.startsWith("resume-"));
+  const isCoverLetter = template?.id === "cover-letter";
   const CategoryIcon = template ? CATEGORY_ICONS[template.category] : null;
 
-  // PM docs default to describe-and-generate (no form needed for a standard
-  // PMBOK-style doc); Resume/Invoice/Cover Letter default to filling the
-  // form directly, since those benefit from per-field editing.
-  const [mode, setMode] = useState<Mode>(() => (isPMDoc ? "describe" : "manual"));
+  // Resumes, cover letters and PM docs open in "Describe with AI". Invoices are structured data,
+  // so they open on the form; the AI draft is one click away.
+  const [mode, setMode] = useState<Mode>(isInvoice ? "manual" : "describe");
 
-  const [formData, setFormData] = useState<Record<string, any>>(() =>
+  const [formData, setFormData] = useState<Record<string, unknown>>(() =>
     template ? cloneEmptyData(template) : {}
   );
 
@@ -93,15 +111,58 @@ export default function TemplateDetailPage() {
   const [renderStatus, setRenderStatus] = useState<RenderStatus>("idle");
   const [renderError, setRenderError] = useState<string | null>(null);
 
-  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
+  // undefined = use the saved logo (if any); null = no logo; a string = a logo chosen on this page.
+  const [logoDataUrl, setLogoDataUrl] = useState<string | null | undefined>(undefined);
   const [logoError, setLogoError] = useState<string | null>(null);
+
+  // Resume-only state
+  const [plan, setPlan] = useState<Plan | null>(null);
+  // Role, job description and an uploaded resume are shared with the cover letter page.
+  const { role, jobDescription } = useWorkspace();
+  const setRole = (next: RoleSelection | null) => updateWorkspace({ role: next });
+  const setJobDescription = (next: string) => updateWorkspace({ jobDescription: next });
+  const [atsRunToken, setAtsRunToken] = useState(0);
+  const [aiDraftReady, setAiDraftReady] = useState(false);
+
+  const needsPlan = true; // downloads depend on the plan for every template
+  const planLoaded = plan !== null;
+  const canDownload = plan?.subscribed === true;
+
+  useEffect(() => {
+    if (!needsPlan) return;
+    let cancelled = false;
+    fetch("/api/plan")
+      .then((r) => r.json())
+      .then((p: Plan) => {
+        if (!cancelled) setPlan(p);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needsPlan]);
+
+  // Saved clients, numbering and business details (Pro plan). Fills a blank form once they load.
+  const applyToolDefaults = useCallback(
+    (t: InvoiceToolsData) => setFormData((prev) => applyInvoiceDefaults(prev, t)),
+    []
+  );
+  const { tools: invoiceTools, reload: reloadInvoiceTools } = useInvoiceTools(
+    isInvoice && Boolean(plan?.subscribed),
+    applyToolDefaults
+  );
+  const savedLogo = invoiceTools?.logo ?? null;
+  const effectiveLogo = logoDataUrl === undefined ? savedLogo : logoDataUrl;
+
+  const skillSuggestions = useMemo(
+    () => (isResume && role ? { skills: keywordsForSelection(role) } : undefined),
+    [isResume, role]
+  );
 
   if (!template) {
     return (
       <main className="shell">
-        <Link href="/" className="back-link">
-          <ArrowLeft size={15} /> Back to index
-        </Link>
+        <BackLink />
         <p>No template found for &ldquo;{params.id}&rdquo;.</p>
       </main>
     );
@@ -121,8 +182,17 @@ export default function TemplateDetailPage() {
         if (validationError) {
           throw new Error(`${validationError} (try adding more detail to your description)`);
         }
-        await renderAndDownload(template.id, template.fileExtension, data);
-        setPromptStatus("idle");
+        if (canDownload) {
+          await renderAndDownload(template.id, template.fileExtension, data);
+          setPromptStatus("idle");
+        } else {
+          // Without a subscription they can still review the draft, but not download it.
+          setPromptStatus("idle");
+          setAiDraftReady(true);
+          setRenderStatus("idle");
+          setRenderError(null);
+          setMode("manual");
+        }
       } else {
         // Resume/Invoice: hand off to the manual view so they can review/edit before downloading.
         setPromptStatus("idle");
@@ -134,7 +204,7 @@ export default function TemplateDetailPage() {
     }
   }
 
-  async function handleFormDownload() {
+  async function handleFormDownload(format?: "pdf") {
     if (!template) return;
     const validationError = validateDraft(template.id as TemplateId, formData);
     if (validationError) {
@@ -149,9 +219,28 @@ export default function TemplateDetailPage() {
         template.id,
         template.fileExtension,
         formData,
-        isInvoice && logoDataUrl ? logoDataUrl : undefined
+        isInvoice && effectiveLogo ? effectiveLogo : undefined,
+        format
       );
       setRenderStatus("done");
+      if (isInvoice && plan?.subscribed) {
+        const details = (formData.details ?? {}) as Record<string, unknown>;
+        const number = typeof details.invoiceNumber === "string" ? details.invoiceNumber.trim() : "";
+        if (number) {
+          // Move the saved numbering on; a failure here must not affect the download.
+          fetch("/api/invoice/number", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ invoiceNumber: number }),
+          })
+            .then(() => reloadInvoiceTools())
+            .catch(() => {});
+        }
+      }
+      if (isResume) {
+        setAtsRunToken((n) => n + 1); // score the resume that was just generated
+        updateWorkspace({ resumeData: formData }); // available to the cover letter
+      }
     } catch (err) {
       setRenderError(err instanceof Error ? err.message : "Something went wrong.");
       setRenderStatus("error");
@@ -177,10 +266,25 @@ export default function TemplateDetailPage() {
   }
 
   function handleResetForm() {
-    setFormData(cloneEmptyData(template!));
-    setLogoDataUrl(null);
+    const blank = cloneEmptyData(template!);
+    if (isInvoice) blank.design = formData.design; // keep the chosen style and colour
+    setFormData(isInvoice && invoiceTools ? applyInvoiceDefaults(blank, invoiceTools) : blank);
+    setLogoDataUrl(undefined); // back to the saved logo, if there is one
     setRenderStatus("idle");
     setRenderError(null);
+  }
+
+  function handleWizardDrafted(data: Record<string, unknown>) {
+    const drafted = isInvoice ? { ...data, design: formData.design } : data; // an AI draft keeps the chosen look
+    setFormData(isInvoice && invoiceTools ? applyInvoiceDefaults(drafted, invoiceTools) : drafted);
+    setAiDraftReady(true);
+    if (isResume) {
+      setAtsRunToken((n) => n + 1); // score the AI draft straight away
+      updateWorkspace({ resumeData: data }); // available to the cover letter
+    }
+    setRenderStatus("idle");
+    setRenderError(null);
+    setMode("manual");
   }
 
   function switchMode(next: Mode) {
@@ -191,14 +295,12 @@ export default function TemplateDetailPage() {
 
   return (
     <main className="shell shell-wide" style={{ "--page-accent": CATEGORY_COLOR[template.category] } as React.CSSProperties}>
-      <Link href="/" className="back-link">
-        <ArrowLeft size={15} /> Back to index
-      </Link>
+      <BackLink />
 
       <div className="detail-header">
         <h1>{template.name}</h1>
         <span className="tag" style={{ background: CATEGORY_COLOR[template.category] }}>
-          {CategoryIcon && <CategoryIcon size={13} />} {template.category}
+          {CategoryIcon && <CategoryIcon size={13} />} {template.category === "PM docs" ? "Project Management Templates" : template.category}
         </span>
       </div>
       <p className="detail-desc">{template.description}</p>
@@ -209,9 +311,10 @@ export default function TemplateDetailPage() {
           role="tab"
           aria-selected={mode === "describe"}
           className={`mode-option${mode === "describe" ? " mode-active" : ""}`}
+          style={isInvoice ? { order: 2 } : undefined}
           onClick={() => switchMode("describe")}
         >
-          <Sparkles size={15} /> Describe with AI
+          <Sparkles size={15} /> {isInvoice ? "Draft with AI" : "Describe with AI"}
         </button>
         <button
           type="button"
@@ -224,7 +327,43 @@ export default function TemplateDetailPage() {
         </button>
       </div>
 
-      {mode === "describe" && (
+      {mode === "describe" && isResume && (
+        <ResumeWizard
+          templateId={template.id}
+          placeholder={template.placeholder}
+          plan={plan}
+          role={role}
+          onRoleChange={setRole}
+          jobDescription={jobDescription}
+          onJobDescriptionChange={setJobDescription}
+          onDrafted={handleWizardDrafted}
+        />
+      )}
+
+      {mode === "describe" && isCoverLetter && (
+        <CoverLetterWizard
+          templateId={template.id}
+          placeholder={template.placeholder}
+          plan={plan}
+          role={role}
+          onRoleChange={setRole}
+          jobDescription={jobDescription}
+          onJobDescriptionChange={setJobDescription}
+          onDrafted={handleWizardDrafted}
+        />
+      )}
+
+      {mode === "describe" && isInvoice && (
+        <InvoiceWizard
+          templateId={template.id}
+          placeholder={template.placeholder}
+          plan={plan}
+          tools={invoiceTools}
+          onDrafted={handleWizardDrafted}
+        />
+      )}
+
+      {mode === "describe" && !isResume && !isCoverLetter && !isInvoice && (
         <>
           <label className="field-label" htmlFor="describe-prompt">
             {isPMDoc
@@ -269,44 +408,85 @@ export default function TemplateDetailPage() {
 
       {mode === "manual" && (
         <>
-          {isInvoice && (
-            <div className="logo-upload">
-              <label className="field-label">Company logo (optional)</label>
-              {logoDataUrl ? (
-                <div className="logo-preview">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logoDataUrl} alt="Logo preview" />
-                  <button type="button" className="ghost-button danger" onClick={() => setLogoDataUrl(null)}>
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <div className="logo-drop">
-                  <ImageUp size={18} />
-                  <input type="file" accept="image/png,image/jpeg" onChange={handleLogoSelect} />
-                </div>
-              )}
-              <p className="field-hint">PNG or JPEG, up to 2MB. Appears at the top of the invoice.</p>
-              {logoError && <p className="field-hint field-error">{logoError}</p>}
+          {aiDraftReady && (
+            <div className="success-box" style={{ marginTop: 0, marginBottom: 20 }}>
+              <CheckCircle2 size={15} /> Your draft is ready. Check each tab, fix anything that isn&rsquo;t right, then generate your file.
             </div>
           )}
 
+          {isInvoice && (
+            <InvoiceTools
+              plan={plan}
+              tools={invoiceTools}
+              reload={reloadInvoiceTools}
+              logo={effectiveLogo}
+              formData={formData}
+              setFormData={setFormData}
+            />
+          )}
+
+          {isInvoice && (
+            <InvoiceLook
+              design={formData.design}
+              onDesign={(next: InvoiceDesign) => setFormData((d) => ({ ...d, design: next }))}
+              logoDataUrl={effectiveLogo}
+              logoIsSaved={logoDataUrl === undefined && savedLogo !== null}
+              logoError={logoError}
+              onLogoSelect={handleLogoSelect}
+              onLogoRemove={() => setLogoDataUrl(null)}
+            />
+          )}
+
           <div className="draft-form">
-            <SchemaForm value={formData} onChange={setFormData} />
+            <SchemaForm
+              value={isInvoice ? Object.fromEntries(Object.entries(formData).filter(([k]) => k !== "design")) : formData}
+              onChange={(next) => setFormData((prev) => (isInvoice ? { ...next, design: prev.design } : next))}
+              suggestions={skillSuggestions}
+            />
           </div>
 
+          {isInvoice && <InvoiceTotals data={formData} />}
+
           <div className="submit-row">
-            <button className="submit-button" onClick={handleFormDownload} disabled={renderStatus === "rendering"}>
-              <Download size={16} /> {renderStatus === "rendering" ? "Generating…" : "Generate & download"}
-            </button>
+            {canDownload || !planLoaded ? (
+              <>
+                <button
+                  className="submit-button"
+                  onClick={() => handleFormDownload(isInvoice ? "pdf" : undefined)}
+                  disabled={renderStatus === "rendering" || !planLoaded}
+                >
+                  <Download size={16} />{" "}
+                  {renderStatus === "rendering" ? "Generating…" : isInvoice ? "Download PDF" : "Generate & download"}
+                </button>
+                {isInvoice && (
+                  <button type="button" className="ghost-button" onClick={() => handleFormDownload()} disabled={renderStatus === "rendering" || !planLoaded}>
+                    <Download size={14} /> Download Excel
+                  </button>
+                )}
+              </>
+            ) : (
+              <Link
+                className="submit-button"
+                href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}
+              >
+                <Sparkles size={16} /> {plan?.signedIn ? "Subscribe to download" : "Sign in to subscribe"}
+              </Link>
+            )}
             <button type="button" className="ghost-button" onClick={handleResetForm}>
               <RotateCcw size={14} /> Clear form
             </button>
           </div>
 
+          {planLoaded && !canDownload && (
+            <p className="field-hint">Filling in and previewing are free. Downloading is part of the Pro plan.</p>
+          )}
+
           {renderStatus === "done" && (
             <div className="success-box">
-              <CheckCircle2 size={15} /> Done — your file has downloaded. Edit the fields above to try a variation.
+              <CheckCircle2 size={15} /> Done — your file has downloaded.
+              {isInvoice
+                ? " The Excel version uses live formulas, so changing a quantity or price in it updates the totals."
+                : " Edit the fields above to try a variation."}
             </div>
           )}
           {renderStatus === "error" && renderError && (
@@ -314,7 +494,22 @@ export default function TemplateDetailPage() {
               <AlertCircle size={15} /> {renderError}
             </div>
           )}
+
         </>
+      )}
+
+      {isResume && (
+        <AtsPanel
+          templateId={template.id}
+          data={formData}
+          role={role}
+          jobDescription={jobDescription}
+          onJobDescriptionChange={setJobDescription}
+          showJobDescription={mode === "manual"}
+          ready={validateDraft(template.id as TemplateId, formData) === null}
+          plan={plan}
+          runToken={atsRunToken}
+        />
       )}
     </main>
   );

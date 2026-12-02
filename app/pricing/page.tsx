@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
-import { FREE_AI_DRAFTS_PER_MONTH } from "@/lib/usage";
+import { FREE_AI_DRAFTS_TOTAL, SUBSCRIBER_AI_DRAFTS_PER_MONTH } from "@/lib/usage";
+import BackLink from "@/app/components/BackLink";
+import { getPlanPrice } from "@/lib/plan-price";
 
 const ERROR_MESSAGES: Record<string, string> = {
   config: "Subscriptions aren't configured on this server yet.",
@@ -14,12 +16,14 @@ export default async function PricingPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  const plan = await getPlanPrice();
 
   return (
     <main className="shell">
+      <BackLink />
       <div className="masthead">
         <h1>Pricing</h1>
-        <p>Filling in forms by hand and downloading is always free. AI-assisted drafting has a light free allowance, then a simple monthly plan for unlimited use.</p>
+        <p>Try every template, fill it in and preview it for free. A Pro subscription lets you download your documents and use AI drafting.</p>
       </div>
 
       {error && <div className="error-box">{ERROR_MESSAGES[error] ?? "Something went wrong."}</div>}
@@ -32,28 +36,34 @@ export default async function PricingPage({
           </p>
           <ul className="pricing-features">
             <li>
-              <Check size={15} /> Unlimited manual form-filling
+              <Check size={15} /> Fill in and preview every template
             </li>
             <li>
-              <Check size={15} /> Unlimited downloads
-            </li>
-            <li>
-              <Check size={15} /> {FREE_AI_DRAFTS_PER_MONTH} AI-assisted drafts per month
+              <Check size={15} /> {FREE_AI_DRAFTS_TOTAL} AI draft to try it out
             </li>
           </ul>
         </div>
 
         <div className="pricing-card pricing-card-featured">
-          <h2>Unlimited</h2>
+          <h2>Pro</h2>
           <p className="pricing-price">
-            $12<span>/month</span>
+            {plan.display}<span>/{plan.interval}</span>
           </p>
           <ul className="pricing-features">
             <li>
-              <Check size={15} /> Everything in Free
+              <Check size={15} /> Download your resume, cover letter and invoice
             </li>
             <li>
-              <Check size={15} /> Unlimited AI-assisted drafts
+              <Check size={15} /> Download all PMBOK project templates in Word and Excel
+            </li>
+            <li>
+              <Check size={15} /> {SUBSCRIBER_AI_DRAFTS_PER_MONTH} AI-assisted drafts per month
+            </li>
+            <li>
+              <Check size={15} /> ATS score breakdown and job description matching
+            </li>
+            <li>
+              <Check size={15} /> Invoice extras: saved clients, numbering, saved business details and logo
             </li>
             <li>
               <Check size={15} /> Cancel anytime
@@ -68,8 +78,8 @@ export default async function PricingPage({
       </div>
 
       <p className="field-hint" style={{ marginTop: 28 }}>
-        Already subscribed? <Link href="/">Head back to the templates</Link> — your account picks up unlimited
-        drafting automatically.
+        Already subscribed? <Link href="/">Head back to the templates</Link> — your account picks up Pro
+        automatically.
       </p>
     </main>
   );

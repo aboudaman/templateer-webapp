@@ -51,8 +51,7 @@ export function validateDraft(templateId: TemplateId, data: any): string | null 
       return null;
     }
 
-    case "invoice-freelancer":
-    case "invoice-business": {
+    case "invoice": {
       if (!has(data?.from?.name)) return "Add your business name before generating.";
       if (!has(data?.billTo?.name)) return "Add the client's name before generating.";
       const hasLineItem = Array.isArray(data?.lineItems)
@@ -60,6 +59,14 @@ export function validateDraft(templateId: TemplateId, data: any): string | null 
         : false;
       if (!hasLineItem) {
         return "Add at least one line item with a description and a quantity greater than zero.";
+      }
+      const taxRate = Number(data?.details?.taxRatePercent ?? 0);
+      if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) {
+        return "The tax rate must be between 0 and 100.";
+      }
+      const discount = Number(data?.details?.discountPercent ?? 0);
+      if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+        return "The discount must be between 0 and 100 percent.";
       }
       return null;
     }

@@ -3,21 +3,33 @@ import { getTemplateMeta } from "@/lib/templateMeta";
 import { generateTemplateFile } from "@/lib/generators";
 import { validateDraft } from "@/lib/validateDraft";
 import { TemplateId } from "@/lib/schemas/types";
+import { auth } from "@/lib/auth";
+import { isActiveSubscriber } from "@/lib/usage";
 
-const CONTENT_TYPES: Record<"docx" | "xlsx", string> = {
+const CONTENT_TYPES: Record<"docx" | "xlsx" | "pdf", string> = {
+  pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 export async function POST(request: NextRequest) {
-  let body: { templateId?: string; data?: any; logoBase64?: string };
+  // Downloading any document is part of the Pro plan. Filling in and previewing stay free.
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in and subscribe to download your document." }, { status: 401 });
+  }
+  if (!(await isActiveSubscriber(session.user.id))) {
+    return NextResponse.json({ error: "Downloading is part of the Pro plan. Subscribe to download." }, { status: 402 });
+  }
+
+  let body: { templateId?: string; data?: any; logoBase64?: string; format?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
-  const { templateId, data, logoBase64 } = body;
+  const { templateId, data, logoBase64, format } = body;
 
   if (!templateId || !data) {
     return NextResponse.json({ error: "Both templateId and data are required." }, { status: 400 });
@@ -34,7 +46,11 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await generateTemplateFile(templateId as TemplateId, data, { logoBase64 });
+    const result = await generateTemplateFile(templateId as TemplateId, data, {
+      logoBase64,
+      // Only invoices have a PDF version; anything else keeps its normal file type.
+      format: format === "pdf" && templateId === "invoice" ? "pdf" : undefined,
+    });
     const fileName = `${templateId}.${result.fileExtension}`;
 
     return new NextResponse(new Uint8Array(result.buffer), {

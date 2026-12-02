@@ -1,0 +1,143 @@
+/* Resume flow: role picker, wizard steps, ATS panel. Uses the global design tokens. */
+
+.wizard { display: flex; flex-direction: column; gap: 18px; }
+
+.wizard-note {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent-default) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-default) 24%, transparent);
+  font-size: 0.9rem; line-height: 1.5;
+}
+.wizard-note a { color: var(--accent-default); font-weight: 600; }
+
+.wizard-step {
+  background: var(--surface); border: 1px solid var(--rule);
+  border-radius: var(--radius-md); padding: 20px 22px; box-shadow: var(--shadow-sm);
+}
+.wizard-step > header { display: flex; gap: 14px; margin-bottom: 16px; }
+.wizard-step h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.05rem; letter-spacing: -0.01em; }
+.wizard-step header p { margin: 0; color: var(--ink-soft); font-size: 0.88rem; line-height: 1.45; }
+.wizard-num {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 0.85rem;
+  color: #fff; background: var(--page-accent, var(--accent-default));
+}
+.plan-badge {
+  display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle;
+  color: var(--accent-default); background: color-mix(in srgb, var(--accent-default) 12%, transparent);
+}
+
+/* Role picker */
+.role-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--surface);
+}
+.role-search:focus-within {
+  border-color: var(--page-accent, var(--accent-default));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-accent, var(--accent-default)) 16%, transparent);
+}
+.role-search input { border: none !important; box-shadow: none !important; padding-left: 0 !important; background: transparent !important; }
+.role-search-clear { border: none; background: transparent; cursor: pointer; color: var(--ink-soft); display: grid; place-items: center; }
+.role-list {
+  margin-top: 12px; max-height: 300px; overflow-y: auto;
+  border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface-alt);
+}
+.role-list details { border-bottom: 1px solid var(--rule); }
+.role-list details:last-child { border-bottom: none; }
+.role-list summary {
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  padding: 11px 14px; font-weight: 600; font-size: 0.9rem; list-style: none;
+}
+.role-list summary::-webkit-details-marker { display: none; }
+.role-list summary:hover { background: color-mix(in srgb, var(--page-accent, var(--accent-default)) 6%, transparent); }
+.role-count { font-size: 0.75rem; font-weight: 600; color: var(--ink-soft); }
+.role-options { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 14px 14px; }
+.role-other { display: flex; gap: 10px; margin-top: 12px; }
+.role-other .ghost-button { white-space: nowrap; }
+.role-selected {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--page-accent, var(--accent-default)) 35%, transparent);
+  background: color-mix(in srgb, var(--page-accent, var(--accent-default)) 7%, transparent);
+  border-radius: var(--radius-sm); color: var(--page-accent, var(--accent-default));
+}
+.role-selected-text { flex: 1; display: flex; flex-direction: column; color: var(--ink); }
+.role-selected-text span { font-size: 0.8rem; color: var(--ink-soft); }
+
+/* Files */
+.file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.file-button { cursor: pointer; }
+.file-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--surface-alt); font-size: 0.88rem;
+}
+.file-chip button { border: none; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--ink-soft); }
+
+/* Locked (paid) card */
+.locked-card {
+  display: flex; gap: 14px; padding: 16px 18px; border-radius: var(--radius-sm);
+  border: 1px dashed var(--rule-strong); background: var(--surface-alt); color: var(--ink-soft);
+}
+.locked-card strong { color: var(--ink); }
+.locked-card p { margin: 4px 0 12px; font-size: 0.88rem; line-height: 1.5; }
+
+/* ATS panel */
+.ats-panel {
+  margin-top: 28px; padding: 22px; background: var(--surface);
+  border: 1px solid var(--rule); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+}
+.ats-head { display: flex; align-items: flex-start; gap: 12px; }
+.ats-head > div { flex: 1; }
+.ats-head h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.1rem; letter-spacing: -0.01em; }
+.ats-head p { margin: 0; color: var(--ink-soft); font-size: 0.85rem; line-height: 1.45; max-width: 56ch; }
+.ats-body { display: flex; gap: 24px; margin-top: 20px; align-items: flex-start; flex-wrap: wrap; }
+.ats-good { --ats-color: var(--accent-pm); }
+.ats-warn { --ats-color: #c77d0a; }
+.ats-bad { --ats-color: var(--error); }
+.ats-ring { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
+.ats-ring-track { fill: none; stroke: var(--surface-alt); stroke-width: 9; }
+.ats-ring-value { fill: none; stroke: var(--ats-color); stroke-width: 9; stroke-linecap: round; }
+.ats-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ats-ring-text strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1; color: var(--ink); }
+.ats-ring-text span { font-size: 0.72rem; font-weight: 600; color: var(--ats-color); margin-top: 2px; }
+.ats-checks { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 260px; display: grid; gap: 14px; }
+.ats-check-top { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.ats-check-top svg { color: var(--ats-color); flex-shrink: 0; }
+.ats-check-score { margin-left: auto; font-size: 0.78rem; color: var(--ink-soft); font-weight: 600; }
+.ats-bar { height: 5px; margin: 6px 0; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+.ats-bar i { display: block; height: 100%; border-radius: 999px; background: var(--ats-color); }
+.ats-check p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--ink-soft); }
+.ats-locked { flex: 1; min-width: 240px; }
+.ats-locked p { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.5; color: var(--ink-soft); }
+.ats-locked strong { color: var(--ink); }
+.ats-blur { display: grid; gap: 10px; margin-bottom: 16px; filter: blur(3px); opacity: 0.7; user-select: none; }
+.ats-blur span { height: 12px; border-radius: 6px; background: var(--rule-strong); }
+.ats-blur span:nth-child(2) { width: 82%; }
+.ats-blur span:nth-child(3) { width: 64%; }
+.ats-blur span:nth-child(4) { width: 90%; }
+.ats-cta { text-decoration: none; }
+.ats-keywords { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.ats-keywords h4 { margin: 0 0 10px; font-size: 0.9rem; }
+.kw { padding: 4px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 500; }
+.kw-hit { color: #0b7a5b; background: color-mix(in srgb, var(--accent-pm) 14%, transparent); }
+.kw-miss { color: #8a5a06; background: color-mix(in srgb, #c77d0a 15%, transparent); }
+.ats-jd { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); }
+
+@media (max-width: 640px) {
+  .ats-head { flex-wrap: wrap; }
+  .role-other { flex-direction: column; }
+}
+
+/* Cover letter wizard */
+.wizard-note-ok {
+  background: color-mix(in srgb, var(--accent-pm) 9%, transparent);
+  border-color: color-mix(in srgb, var(--accent-pm) 28%, transparent);
+}
+.wizard-note-ok svg { color: var(--accent-pm); flex-shrink: 0; margin-top: 2px; }
+.tone-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.chip.chip-selected {
+  color: #fff;
+  background: var(--page-accent, var(--accent-default));
+  border-color: var(--page-accent, var(--accent-default));
+}

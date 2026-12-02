@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
-import { subscriptions, users } from "@/lib/db/schema";
+import { subscriptions } from "@/lib/db/schema";
+import { isManualCustomer } from "@/lib/usage";
 
 export async function POST() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -28,8 +29,9 @@ export async function POST() {
     .where(eq(subscriptions.userId, session.user.id))
     .limit(1);
 
+  // A plan given by an admin has no Stripe customer behind it, so create a real one.
   const customerId =
-    existing?.stripeCustomerId ??
+    (existing && !isManualCustomer(existing.stripeCustomerId) ? existing.stripeCustomerId : undefined) ??
     (
       await stripe.customers.create({
         email: session.user.email,

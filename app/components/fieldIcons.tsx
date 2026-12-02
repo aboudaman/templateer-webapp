@@ -19,6 +19,8 @@ const FIELD_ICONS: Record<string, LucideIcon> = {
   bodyparagraphs: FileText,
   signoff: PenLine,
 
+  details: Receipt,
+  payment: DollarSign,
   invoicenumber: Hash,
   issuedate: Calendar,
   duedate: Calendar,
