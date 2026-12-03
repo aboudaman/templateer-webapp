@@ -3,6 +3,8 @@ import { and, eq, gte } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { contactMessages } from "@/lib/db/schema";
+import { sendEmail, adminNotifyEmail } from "@/lib/email";
+import { contactEmail } from "@/lib/email-templates";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_PER_HOUR = 3;
@@ -12,11 +14,9 @@ function clean(value: unknown, max: number): string {
 }
 
 /**
- * Contact form. The message is saved first, so it is never lost. If Resend and
- * the three settings below are configured, it is also emailed to you; that
- * part is best-effort and never fails the request.
- *   AUTH_RESEND_KEY, CONTACT_NOTIFY_EMAIL (where to receive messages),
- *   CONTACT_FROM_EMAIL (a sender on a domain verified in Resend)
+ * Contact form. The message is saved first, so it is never lost. If email is set up
+ * (see lib/email.ts) it is also sent to CONTACT_NOTIFY_EMAIL, or to ADMIN_NOTIFY_EMAIL /
+ * EMAIL_REPLY_TO if that is not set. The visitor's address is the Reply-To.
  */
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -54,25 +54,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "We couldn't send your message just now. Please try again in a moment." }, { status: 500 });
   }
 
-  const key = process.env.AUTH_RESEND_KEY;
-  const to = process.env.CONTACT_NOTIFY_EMAIL;
-  const from = process.env.CONTACT_FROM_EMAIL;
-  if (key && to && from) {
-    try {
-      await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from,
-          to: [to],
-          reply_to: email,
-          subject: `Templateer contact: ${subject || "New message"}`,
-          text: `From: ${name} <${email}>\n\n${message}`,
-        }),
-      });
-    } catch {
-      // The message is already saved; a failed notification is not the visitor's problem.
-    }
+  // Emailed to you. Best-effort: the message is already saved, so a failure is not the visitor's problem.
+  const to = process.env.CONTACT_NOTIFY_EMAIL || adminNotifyEmail();
+  if (to) {
+    await sendEmail({ to, replyTo: email, ...contactEmail(name, email, subject, message) });
   }
 
   return NextResponse.json({ ok: true });

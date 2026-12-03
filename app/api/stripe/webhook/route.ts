@@ -3,7 +3,9 @@ import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
-import { subscriptions } from "@/lib/db/schema";
+import { subscriptions, users } from "@/lib/db/schema";
+import { sendEmail, adminNotifyEmail } from "@/lib/email";
+import { subscribedEmail, cancelScheduledEmail, accessEndedEmail, adminNoticeEmail } from "@/lib/email-templates";
 
 /**
  * Maps a Stripe subscription status onto our simplified set. Stripe has
@@ -41,6 +43,24 @@ async function upsertFromSubscription(userId: string, sub: Stripe.Subscription) 
     });
 }
 
+async function userContact(userId: string): Promise<{ email: string; name: string | null } | null> {
+  const [row] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+  return row ?? null;
+}
+
+function periodEnd(sub: Stripe.Subscription): Date | null {
+  const seconds = sub.items.data[0]?.current_period_end;
+  return seconds ? new Date(seconds * 1000) : null;
+}
+
+/** Tells the owner about a subscription change. Best-effort. */
+async function notifyOwner(subject: string, lines: string[]) {
+  const to = adminNotifyEmail();
+  if (!to) return;
+  const mail = adminNoticeEmail(subject, lines);
+  await sendEmail({ to, ...mail });
+}
+
 export async function POST(request: NextRequest) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -73,6 +93,13 @@ export async function POST(request: NextRequest) {
           typeof session.subscription === "string" ? session.subscription : session.subscription.id
         );
         await upsertFromSubscription(userId, sub);
+
+        const person = await userContact(userId);
+        if (person) {
+          const mail = subscribedEmail(person.name, periodEnd(sub));
+          await sendEmail({ to: person.email, ...mail });
+          await notifyOwner("New subscriber", [`${person.name ?? person.email} (${person.email}) subscribed to Pro.`]);
+        }
       }
       break;
     }
@@ -81,6 +108,14 @@ export async function POST(request: NextRequest) {
     case "customer.subscription.deleted": {
       const sub = event.data.object as Stripe.Subscription;
       const userId = sub.metadata?.userId;
+      const previous = (event.data as { previous_attributes?: Record<string, unknown> }).previous_attributes;
+      // True only on the event where the person actually asked to cancel, not on later updates.
+      const justScheduledCancel =
+        event.type === "customer.subscription.updated" &&
+        sub.cancel_at_period_end === true &&
+        previous?.cancel_at_period_end === false;
+
+      let affectedUserId: string | null = userId ?? null;
       if (userId) {
         await upsertFromSubscription(userId, sub);
       } else {
@@ -91,7 +126,26 @@ export async function POST(request: NextRequest) {
           .from(subscriptions)
           .where(eq(subscriptions.stripeCustomerId, customerId))
           .limit(1);
-        if (existing) await upsertFromSubscription(existing.userId, sub);
+        if (existing) {
+          await upsertFromSubscription(existing.userId, sub);
+          affectedUserId = existing.userId;
+        }
+      }
+
+      if (affectedUserId && (justScheduledCancel || event.type === "customer.subscription.deleted")) {
+        const person = await userContact(affectedUserId);
+        if (person) {
+          const mail =
+            event.type === "customer.subscription.deleted"
+              ? accessEndedEmail(person.name)
+              : cancelScheduledEmail(person.name, periodEnd(sub));
+          await sendEmail({ to: person.email, ...mail });
+          const ends = periodEnd(sub);
+          await notifyOwner(
+            event.type === "customer.subscription.deleted" ? "Subscription ended" : "Subscription cancelled",
+            [`${person.name ?? person.email} (${person.email})` + (event.type === "customer.subscription.deleted" ? " no longer has Pro." : ` cancelled. Access continues until ${ends ? ends.toISOString().slice(0, 10) : "the end of the period"}.`)]
+          );
+        }
       }
       break;
     }

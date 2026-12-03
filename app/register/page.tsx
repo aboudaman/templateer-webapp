@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/password";
 import { signIn } from "@/lib/auth";
+import { sendEmail } from "@/lib/email";
+import { welcomeEmail } from "@/lib/email-templates";
 
 const ERROR_MESSAGES: Record<string, string> = {
   exists: "An account with that email already exists. Try signing in instead — including with Google if you used it originally.",
@@ -57,6 +59,9 @@ export default async function RegisterPage({
       const isDuplicate = cause?.code === "23505";
       redirect(`/register?${query.toString()}&error=${isDuplicate ? "exists" : "default"}`);
     }
+
+    // A welcome email. Best-effort: a failure here must not stop the sign-up.
+    await sendEmail({ to: email, sender: "registration", ...welcomeEmail(name) });
 
     // Signed straight in after registering — no need to make them log in
     // again immediately after creating the account.
