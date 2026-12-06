@@ -128,7 +128,7 @@ export interface StatusReportData {
   projectName: string;
   reportingPeriod: string;
   preparedBy: string;
-  overallStatus: "On Track" | "At Risk" | "Delayed";
+  overallStatus: "On Track" | "At Risk" | "Delayed" | "On Hold" | "Completed";
   summary: string;
   accomplishments: string[];
   upcomingWork: string[];
@@ -152,6 +152,7 @@ export interface MeetingMinutesData {
     task: string;
     owner: string;
     dueDate: string;
+    status?: "Open" | "In Progress" | "Complete" | "Deferred" | "Cancelled";
   }>;
   nextMeetingDate?: string;
 }

@@ -24,7 +24,7 @@ export default async function PmTemplatePage({ params }: { params: Promise<{ slu
   const subscribed = signedIn ? await isActiveSubscriber(session!.user!.id!) : false;
 
   return (
-    <main className="shell shell-wide">
+    <main className="shell shell-xwide">
       <BackLink />
       <div className="masthead">
         <h1>{template.name}</h1>

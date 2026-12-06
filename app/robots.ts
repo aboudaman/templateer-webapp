@@ -4,7 +4,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").re
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/sign-in", "/register", "/admin"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/sign-in", "/register", "/admin", "/account"] }],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

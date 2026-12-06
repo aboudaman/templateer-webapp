@@ -1,3 +1,4 @@
+import { columnHint } from "@/lib/pm/hints";
 import type { PmTemplate } from "@/lib/pm/types";
 
 /** Shows a template the way it will look in the downloaded file: headings, empty boxes and tables. */
@@ -48,7 +49,7 @@ export default function PmPreview({ template }: { template: PmTemplate }) {
             </section>
           );
         }
-        const rows = b.firstCol?.length ?? Math.min(b.rows ?? 5, 4);
+        const rows = b.firstCol?.length ?? 3;
         return (
           <section key={i}>
             {b.label && <h2>{b.label}</h2>}
@@ -57,7 +58,7 @@ export default function PmPreview({ template }: { template: PmTemplate }) {
                 <thead>
                   <tr>
                     {b.cols.map((c) => (
-                      <th key={c}>{c}</th>
+                      <th key={c} title={columnHint(template.slug, b, c)}>{c}</th>
                     ))}
                   </tr>
                 </thead>
@@ -78,9 +79,7 @@ export default function PmPreview({ template }: { template: PmTemplate }) {
                 </tbody>
               </table>
             </div>
-            {!b.firstCol && (b.rows ?? 5) > rows && (
-              <p className="pm-note">The file has {b.rows} blank rows.</p>
-            )}
+            {!b.firstCol && <p className="pm-note">Use Add row in the editor to add more rows.</p>}
             {b.note && <p className="pm-note">{b.note}</p>}
             {b.sum && <p className="pm-note">The file adds a total row.</p>}
           </section>

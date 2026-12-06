@@ -22,16 +22,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Downloading is part of the Pro plan. Subscribe to download." }, { status: 402 });
   }
 
-  let body: { templateId?: string; data?: any; logoBase64?: string; format?: string };
+  let body: { templateId?: string; data?: any; logoBase64?: string; format?: string; blank?: boolean };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
   }
 
-  const { templateId, data, logoBase64, format } = body;
+  const { templateId, logoBase64, format, blank } = body;
+  let { data } = body;
 
-  if (!templateId || !data) {
+  if (!templateId || (!data && !blank)) {
     return NextResponse.json({ error: "Both templateId and data are required." }, { status: 400 });
   }
 
@@ -40,7 +41,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: `Unknown template: ${templateId}` }, { status: 400 });
   }
 
-  const validationError = validateDraft(templateId as TemplateId, data);
+  // A blank template is the empty starter, so it skips the "fill something in first" check.
+  if (blank) data = JSON.parse(JSON.stringify(meta.emptyData));
+
+  const validationError = blank ? null : validateDraft(templateId as TemplateId, data);
   if (validationError) {
     return NextResponse.json({ error: validationError }, { status: 422 });
   }
@@ -51,7 +55,7 @@ export async function POST(request: NextRequest) {
       // Only invoices have a PDF version; anything else keeps its normal file type.
       format: format === "pdf" && templateId === "invoice" ? "pdf" : undefined,
     });
-    const fileName = `${templateId}.${result.fileExtension}`;
+    const fileName = `${templateId}${blank ? "-blank" : ""}.${result.fileExtension}`;
 
     return new NextResponse(new Uint8Array(result.buffer), {
       status: 200,

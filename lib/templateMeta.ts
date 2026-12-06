@@ -135,7 +135,7 @@ export const TEMPLATE_META: TemplateMeta[] = [
     placeholder:
       "Status report for Dashboard Modernization, Sept 1-15. On track. Finished design, started dev. Next: API integration.",
     schemaDescription:
-      "projectName, reportingPeriod, preparedBy, overallStatus (On Track/At Risk/Delayed), summary, accomplishments[], upcomingWork[], issuesAndRisks[] (description, impact, action), metrics[] (label, value)",
+      "projectName, reportingPeriod, preparedBy, overallStatus (one of On Track, At Risk, Delayed, On Hold, Completed), summary, accomplishments[], upcomingWork[], issuesAndRisks[] (description, impact, action), metrics[] (label, value)",
     emptyData: {
       projectName: "",
       reportingPeriod: "",
@@ -157,14 +157,14 @@ export const TEMPLATE_META: TemplateMeta[] = [
     placeholder:
       "Weekly sync for Dashboard Modernization, Sept 3. Attendees Alex, Priya, Jordan. Discussed design review, approved final mockups. Action: Priya fixes spacing by Sept 5.",
     schemaDescription:
-      "meetingTitle, date, attendees[], absentees[], agendaItems[] (topic, discussion, decisions[]), actionItems[] (task, owner, dueDate), nextMeetingDate",
+      "meetingTitle, date, attendees[], absentees[], agendaItems[] (topic, discussion, decisions[]), actionItems[] (task, owner, dueDate, status: one of Open, In Progress, Complete, Deferred, Cancelled), nextMeetingDate",
     emptyData: {
       meetingTitle: "",
       date: "",
       attendees: [""],
       absentees: [""],
       agendaItems: [{ topic: "", discussion: "", decisions: [""] }],
-      actionItems: [{ task: "", owner: "", dueDate: "" }],
+      actionItems: [{ task: "", owner: "", dueDate: "", status: "Open" }],
       nextMeetingDate: "",
     },
   },

@@ -1,6 +1,6 @@
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, Table, TableRow, TableCell, WidthType } from "docx";
 import { ProjectCharterData, StatusReportData, MeetingMinutesData } from "../schemas/types";
-import { toArray, toText } from "./safe";
+import { toArray, toDateText, toText } from "./safe";
 
 function heading(text: string): Paragraph {
   return new Paragraph({
@@ -46,7 +46,7 @@ export async function generateProjectCharter(data: ProjectCharterData): Promise<
           text: metaLine([
             data.sponsor && `Sponsor: ${data.sponsor}`,
             data.projectManager && `PM: ${data.projectManager}`,
-            (data.startDate || data.targetEndDate) && `${toText(data.startDate)} – ${toText(data.targetEndDate)}`,
+            (data.startDate || data.targetEndDate) && `${toDateText(data.startDate)} – ${toDateText(data.targetEndDate)}`,
           ]),
           size: 20,
           color: "555555",
@@ -75,7 +75,7 @@ export async function generateProjectCharter(data: ProjectCharterData): Promise<
 
   children.push(heading("Milestones"));
   toArray(data.milestones).forEach((m) => {
-    const line = [toText(m?.name), toText(m?.date)].filter(Boolean).join(" — ");
+    const line = [toText(m?.name), toDateText(m?.date)].filter(Boolean).join(" — ");
     if (line) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: line, size: 22 })] }));
   });
 
@@ -157,7 +157,7 @@ export async function generateMeetingMinutes(data: MeetingMinutesData): Promise<
   const children: Paragraph[] = [];
 
   children.push(new Paragraph({ children: [new TextRun({ text: toText(data.meetingTitle), bold: true, size: 34 })] }));
-  children.push(new Paragraph({ children: [new TextRun({ text: toText(data.date), size: 20, color: "555555" })] }));
+  children.push(new Paragraph({ children: [new TextRun({ text: toDateText(data.date), size: 20, color: "555555" })] }));
 
   children.push(heading("Attendees"));
   children.push(
@@ -187,9 +187,9 @@ export async function generateMeetingMinutes(data: MeetingMinutesData): Promise<
   const table = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
-      new TableRow({ children: [cell("Task", true), cell("Owner", true), cell("Due Date", true)] }),
+      new TableRow({ children: [cell("Task", true), cell("Owner", true), cell("Due Date", true), cell("Status", true)] }),
       ...toArray(data.actionItems).map(
-        (a) => new TableRow({ children: [cell(a?.task), cell(a?.owner), cell(a?.dueDate)] })
+        (a) => new TableRow({ children: [cell(a?.task), cell(a?.owner), cell(toDateText(a?.dueDate)), cell(toText(a?.status))] })
       ),
     ],
   });
@@ -197,7 +197,7 @@ export async function generateMeetingMinutes(data: MeetingMinutesData): Promise<
   const trailing: Paragraph[] = [];
   if (data.nextMeetingDate) {
     trailing.push(heading("Next Meeting"));
-    trailing.push(new Paragraph({ children: [new TextRun({ text: toText(data.nextMeetingDate), size: 22 })] }));
+    trailing.push(new Paragraph({ children: [new TextRun({ text: toDateText(data.nextMeetingDate), size: 22 })] }));
   }
 
   const doc = new Document({

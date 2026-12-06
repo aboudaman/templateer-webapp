@@ -1,12 +1,14 @@
 import ExcelJS from "exceljs";
 import type { Block, CfColor, PmTemplate } from "./types";
-import { asCellValue, DATE_COLUMN, type PmFill } from "./fill";
+import { asCellValue, DATE_COLUMN, WIDE_COLUMN, DATE_TIME_LABEL, readableDate, type PmFill } from "./fill";
+import JSZip from "jszip";
+import { isStatusColumn, statusOptions } from "./status";
+import { columnHint } from "./hints";
 import { isPercentColumn } from "./compute";
 import { DEFAULT_THEME, darken, lighten, statusColours, type PmTheme } from "./theme";
 
 const LIGHT = "FFEEF1F7";
 const RULE = "FFBFC6D4";
-const WIDE_COLUMN = /description|requirement|risk|issue|lesson|action|notes|finding|activity|decision|strategy|criteria|name|context|expectation|response|resolution|recommendation|basis|work package|stakeholder|item|criterion/i;
 
 type Table = Extract<Block, { kind: "table" }>;
 
@@ -90,7 +92,11 @@ export async function pmTemplateXlsx(t: PmTemplate, fill?: PmFill, theme: PmThem
         l.fill = fillOf(LIGHT);
         l.border = boxed;
         ws.mergeCells(r, 2, r, Math.min(widest, 3));
-        ws.getCell(r, 2).value = (v as string[] | undefined)?.[fi] || null;
+        const typed = (v as string[] | undefined)?.[fi] ?? "";
+        const target = ws.getCell(r, 2);
+        target.value = (DATE_TIME_LABEL.test(label) ? readableDate(typed) : asCellValue(typed, label)) || null;
+        if (DATE_COLUMN.test(label)) target.numFmt = "yyyy-mm-dd";
+        target.alignment = { horizontal: "left" };
         for (let c = 2; c <= Math.min(widest, 3); c++) ws.getCell(r, c).border = boxed;
         r += 1;
       }
@@ -166,16 +172,23 @@ export async function pmTemplateXlsx(t: PmTemplate, fill?: PmFill, theme: PmThem
       b.cols.forEach((c, i) => {
         const cell = ws.getCell(r, i + 1);
         cell.value = c;
+        const hint = columnHint(t.slug, b, c);
+        if (hint) cell.note = { texts: [{ text: hint, font: { size: 10 } }], margins: { insetmode: "custom", inset: [0.05, 0.05, 0.05, 0.05] } };
         cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
         cell.fill = fillOf(NAVY);
         cell.alignment = { vertical: "middle", wrapText: true };
         cell.border = boxed;
       });
-      ws.getRow(r).height = 30;
+      // Tall enough for the longest heading once it wraps in its column.
+      const headLines = Math.max(
+        1,
+        ...b.cols.map((c, i) => Math.ceil((c.length + 1) / Math.max(4, (ws.getColumn(i + 1).width ?? 14) - 2)))
+      );
+      ws.getRow(r).height = Math.max(30, headLines * 14 + 8);
       r += 1;
 
       const data = (Array.isArray(v) ? v : []) as string[][];
-      const rows = b.firstCol?.length ?? Math.max(b.rows ?? 5, data.length);
+      const rows = b.firstCol?.length ?? Math.max(1, data.length);
       const firstDataRow = r;
       for (let i = 0; i < rows; i++, r++) {
         b.cols.forEach((c, ci) => {
@@ -192,6 +205,14 @@ export async function pmTemplateXlsx(t: PmTemplate, fill?: PmFill, theme: PmThem
             cell.fill = fillOf(LIGHT);
           } else if (data[i]?.[ci]) {
             cell.value = asCellValue(data[i][ci], c, isPct);
+          }
+          if (isStatusColumn(b, c)) {
+            cell.dataValidation = {
+              type: "list",
+              allowBlank: true,
+              formulae: [`"${statusOptions(b).join(",")}"`],
+              showErrorMessage: false,
+            };
           }
           if (isPct) cell.numFmt = "0%";
           else if (/CPI|SPI/.test(c)) cell.numFmt = "0.00";
@@ -293,5 +314,23 @@ export async function pmTemplateXlsx(t: PmTemplate, fill?: PmFill, theme: PmThem
   }
 
   ws.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return enlargeNotes(Buffer.from(await wb.xlsx.writeBuffer()));
+}
+
+/** The library draws notes small (about 100 points wide). Make them wide enough to show a whole explanation. */
+async function enlargeNotes(file: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(file);
+  const names = Object.keys(zip.files).filter((n) => /^xl\/drawings\/vmlDrawing\d+\.vml$/.test(n));
+  if (names.length === 0) return file;
+  for (const name of names) {
+    const xml = await zip.file(name)!.async("string");
+    const next = xml
+      .replace(/width:[\d.]+pt;height:[\d.]+pt/g, "width:260pt;height:90pt")
+      .replace(/<x:Anchor>([^<]*)<\/x:Anchor>/g, (_m, a: string) => {
+        const [c1, dx1, r1, dy1] = a.split(",").map((v) => parseInt(v.trim(), 10));
+        return `<x:Anchor>${c1}, ${dx1}, ${r1}, ${dy1}, ${c1 + 3}, 2, ${r1 + 6}, 2</x:Anchor>`;
+      });
+    zip.file(name, next);
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }

@@ -4,13 +4,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  Sparkles, PenLine, Download, RotateCcw,
+  Sparkles, PenLine, Download, RotateCcw, Eye,
   CheckCircle2, AlertCircle,
 } from "lucide-react";
 import { TEMPLATE_META, TemplateMeta } from "@/lib/templateMeta";
 import { validateDraft } from "@/lib/validateDraft";
 import { TemplateId } from "@/lib/schemas/types";
 import SchemaForm from "@/app/components/SchemaForm";
+import RaciForm from "@/app/components/RaciForm";
+import DraftProgress from "@/app/components/DraftProgress";
+import PreviewModal from "@/app/components/PreviewModal";
+import TemplateOutline from "@/app/components/TemplateOutline";
 import { CATEGORY_ICONS } from "@/app/components/fieldIcons";
 import BackLink from "@/app/components/BackLink";
 import ResumeWizard from "@/app/components/resume/ResumeWizard";
@@ -63,12 +67,13 @@ async function renderAndDownload(
   fileExtension: string,
   data: Record<string, unknown>,
   logoBase64?: string,
-  format?: "pdf"
+  format?: "pdf",
+  blank?: boolean
 ): Promise<void> {
   const response = await fetch("/api/render", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ templateId, data, ...(logoBase64 ? { logoBase64 } : {}), ...(format ? { format } : {}) }),
+    body: JSON.stringify({ templateId, ...(blank ? { blank: true } : { data }), ...(logoBase64 ? { logoBase64 } : {}), ...(format ? { format } : {}) }),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
@@ -78,7 +83,7 @@ async function renderAndDownload(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${templateId}.${format ?? fileExtension}`;
+  a.download = `${templateId}${blank ? "-blank" : ""}.${format ?? fileExtension}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -99,6 +104,7 @@ export default function TemplateDetailPage() {
   // Resumes, cover letters and PM docs open in "Describe with AI". Invoices are structured data,
   // so they open on the form; the AI draft is one click away.
   const [mode, setMode] = useState<Mode>(isInvoice ? "manual" : "describe");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [formData, setFormData] = useState<Record<string, unknown>>(() =>
     template ? cloneEmptyData(template) : {}
@@ -247,6 +253,18 @@ export default function TemplateDetailPage() {
     }
   }
 
+  async function handleBlankDownload() {
+    setRenderStatus("rendering");
+    setRenderError(null);
+    try {
+      await renderAndDownload(template!.id, template!.fileExtension, {}, undefined, undefined, true);
+      setRenderStatus("done");
+    } catch (err) {
+      setRenderError(err instanceof Error ? err.message : "Something went wrong.");
+      setRenderStatus("error");
+    }
+  }
+
   function handleLogoSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     setLogoError(null);
@@ -305,6 +323,7 @@ export default function TemplateDetailPage() {
       </div>
       <p className="detail-desc">{template.description}</p>
 
+      <div className="preview-row">
       <div className="mode-switch" role="tablist" aria-label="Input mode">
         <button
           type="button"
@@ -326,6 +345,23 @@ export default function TemplateDetailPage() {
           <PenLine size={15} /> Fill in manually
         </button>
       </div>
+      <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
+        <Eye size={14} /> Preview blank template
+      </button>
+      {canDownload ? (
+        <button type="button" className="ghost-button" onClick={handleBlankDownload} disabled={renderStatus === "rendering"}>
+          <Download size={14} /> Download blank template
+        </button>
+      ) : (
+        <Link className="ghost-button" href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}>
+          <Download size={14} /> Download blank template
+        </Link>
+      )}
+      </div>
+
+      <PreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} title={template.name}>
+        <TemplateOutline template={template} />
+      </PreviewModal>
 
       {mode === "describe" && isResume && (
         <ResumeWizard
@@ -398,6 +434,27 @@ export default function TemplateDetailPage() {
             </button>
           </div>
 
+          {promptStatus === "working" && (
+            <DraftProgress
+              title={isPMDoc ? "Generating your document" : "Drafting with AI"}
+              steps={
+                isPMDoc
+                  ? [
+                      { label: "Reading your description", after: 0 },
+                      { label: "Writing the sections", after: 3 },
+                      { label: "Checking the draft", after: 14 },
+                      { label: canDownload ? `Building your ${template.fileExtension === "xlsx" ? "Excel" : "Word"} file` : "Preparing your draft for review", after: 18 },
+                    ]
+                  : [
+                      { label: "Reading your description", after: 0 },
+                      { label: "Filling in the form", after: 3 },
+                      { label: "Checking the draft", after: 14 },
+                    ]
+              }
+              hint="This usually takes 15 to 30 seconds. Keep this page open."
+            />
+          )}
+
           {promptStatus === "error" && promptError && (
             <div className="error-box">
               <AlertCircle size={15} /> {promptError}
@@ -410,7 +467,7 @@ export default function TemplateDetailPage() {
         <>
           {aiDraftReady && (
             <div className="success-box" style={{ marginTop: 0, marginBottom: 20 }}>
-              <CheckCircle2 size={15} /> Your draft is ready. Check each tab, fix anything that isn&rsquo;t right, then generate your file.
+              <CheckCircle2 size={15} /> Your draft is ready. Check each section, fix anything that isn&rsquo;t right, then generate your file.
             </div>
           )}
 
@@ -438,11 +495,17 @@ export default function TemplateDetailPage() {
           )}
 
           <div className="draft-form">
+            {template.id === "raci-matrix" ? (
+              <RaciForm value={formData} onChange={setFormData} />
+            ) : (
             <SchemaForm
+              shape={template.emptyData}
               value={isInvoice ? Object.fromEntries(Object.entries(formData).filter(([k]) => k !== "design")) : formData}
               onChange={(next) => setFormData((prev) => (isInvoice ? { ...next, design: prev.design } : next))}
               suggestions={skillSuggestions}
+              datePickers={isPMDoc}
             />
+            )}
           </div>
 
           {isInvoice && <InvoiceTotals data={formData} />}
@@ -479,6 +542,17 @@ export default function TemplateDetailPage() {
 
           {planLoaded && !canDownload && (
             <p className="field-hint">Filling in and previewing are free. Downloading is part of the Pro plan.</p>
+          )}
+
+          {renderStatus === "rendering" && isPMDoc && (
+            <DraftProgress
+              title="Building your file"
+              steps={[
+                { label: "Checking your entries", after: 0 },
+                { label: `Building the ${template.fileExtension === "xlsx" ? "Excel" : "Word"} file`, after: 1 },
+              ]}
+              hint="Your download starts as soon as the file is ready."
+            />
           )}
 
           {renderStatus === "done" && (

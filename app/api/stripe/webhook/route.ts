@@ -92,6 +92,8 @@ export async function POST(request: NextRequest) {
         const sub = await stripe.subscriptions.retrieve(
           typeof session.subscription === "string" ? session.subscription : session.subscription.id
         );
+        // The account may have been deleted since checkout; there is nothing to update then.
+        if (!(await userContact(userId))) break;
         await upsertFromSubscription(userId, sub);
 
         const person = await userContact(userId);
@@ -116,6 +118,7 @@ export async function POST(request: NextRequest) {
         previous?.cancel_at_period_end === false;
 
       let affectedUserId: string | null = userId ?? null;
+      if (userId && !(await userContact(userId))) break; // account deleted: nothing to update
       if (userId) {
         await upsertFromSubscription(userId, sub);
       } else {

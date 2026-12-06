@@ -10,6 +10,19 @@ import { CURRENCIES } from "@/lib/invoice/currencies";
 type Json = any;
 
 /** Lets a page add field-specific suggestion chips (e.g. skills for a chosen job role) ahead of the defaults. */
+/** The template's starter data, so a list that has been emptied still knows what a new item looks like. */
+const ShapeContext = createContext<Record<string, Json> | undefined>(undefined);
+
+function findListItem(shape: Json, key: string): Json | undefined {
+  if (!shape || typeof shape !== "object") return undefined;
+  for (const [k, v] of Object.entries(shape)) {
+    if (k === key && Array.isArray(v) && v.length > 0) return v[0];
+    const inner = Array.isArray(v) ? findListItem(v[0], key) : findListItem(v, key);
+    if (inner !== undefined) return inner;
+  }
+  return undefined;
+}
+
 const SuggestionsContext = createContext<Record<string, string[]> | undefined>(undefined);
 
 function mergeSuggestions(extra: string[] | undefined, base: string[] | undefined): string[] | undefined {
@@ -64,9 +77,18 @@ const SUGGESTIONS: Record<string, string[]> = {
   unit: ["hours", "days", "items", "months"],
 };
 
+/** Fields shown as a calendar picker. A page opts in per template, because resumes keep dates as free text ("Present"). */
+const DATE_KEYS = new Set(["startdate", "targetenddate", "date", "duedate", "nextmeetingdate"]);
+const DatePickersContext = createContext(false);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Scalar fields that are picked from a fixed list instead of typed. */
 const SELECT_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
   currency: CURRENCIES.map((c) => ({ value: c.code, label: c.label })),
+  // Project status as it is usually reported: green, amber, red, plus paused and finished.
+  overallstatus: ["On Track", "At Risk", "Delayed", "On Hold", "Completed"].map((v) => ({ value: v, label: v })),
+  // Action item status in meeting minutes.
+  status: ["Open", "In Progress", "Complete", "Deferred", "Cancelled"].map((v) => ({ value: v, label: v })),
   taxable: [
     { value: "Yes", label: "Yes – tax applies" },
     { value: "No", label: "No – exempt" },
@@ -154,11 +176,17 @@ function SchemaField({
   spanFull?: boolean;
 }) {
   const extraSuggestions = useContext(SuggestionsContext);
+  const datePickers = useContext(DatePickersContext);
+  const shape = useContext(ShapeContext);
   const suggestions = mergeSuggestions(extraSuggestions?.[fieldKey.toLowerCase()], SUGGESTIONS[fieldKey.toLowerCase()]);
   const wrapperClass = `field-group${spanFull ? " full-span" : ""}`;
 
   // Array of primitives (strings) — one per line, plus suggestion chips if any.
-  if (Array.isArray(value) && value.every((v) => v === null || typeof v !== "object")) {
+  // An emptied list has no items to look at, so ask the template what its items are.
+  const sample = Array.isArray(value) ? (value.length > 0 ? value[0] : findListItem(shape, fieldKey)) : undefined;
+  const isObjectList = Array.isArray(value) && sample !== null && typeof sample === "object";
+
+  if (Array.isArray(value) && !isObjectList && value.every((v) => v === null || typeof v !== "object")) {
     const current = value.map((v) => String(v).trim().toLowerCase()).filter(Boolean);
     const remainingSuggestions = (suggestions ?? []).filter((s) => !current.includes(s.toLowerCase()));
 
@@ -182,20 +210,22 @@ function SchemaField({
   // Array of objects — repeatable cards, each laid out as an internal grid.
   if (Array.isArray(value)) {
     const isLineItems = fieldKey.toLowerCase() === "lineitems";
-    const addItem = () => onChange([...value, isLineItems ? blankLineItem(value[value.length - 1]) : emptyLike(value[0])]);
+    const addItem = () => {
+      if (isLineItems) return onChange([...value, blankLineItem(value[value.length - 1])]);
+      if (value.length > 0) return onChange([...value, emptyLike(value[0])]);
+      // The list was emptied: build the new item from the template's own shape.
+      const starter = findListItem(shape, fieldKey);
+      onChange([...value, starter === undefined ? {} : JSON.parse(JSON.stringify(starter))]);
+    };
     return (
       <div className={wrapperClass}>
         <div className="array-header">
           {!hideLabel && <label className="field-label">{humanize(fieldKey)}</label>}
-          {(value.length > 0 || isLineItems) && (
-            <button type="button" className="ghost-button" onClick={addItem}>
-              <Plus size={14} /> {isLineItems ? "Add line item" : "Add"}
-            </button>
-          )}
+          <button type="button" className="ghost-button" onClick={addItem}>
+            <Plus size={14} /> {isLineItems ? "Add line item" : "Add"}
+          </button>
         </div>
-        {value.length === 0 && (
-          <p className="field-hint">None yet — add more detail to your description and draft again.</p>
-        )}
+        {value.length === 0 && <p className="field-hint">None yet. Use Add to create one.</p>}
         {value.map((item, idx) => (
           <div className="array-item-card" key={idx}>
             <div className="array-item-header">
@@ -246,16 +276,30 @@ function SchemaField({
 
   const selectOptions = SELECT_OPTIONS[fieldKey.toLowerCase()];
   if (selectOptions) {
+    const known = selectOptions.some((o) => o.value === stringValue);
     return (
       <div className={wrapperClass}>
         {!hideLabel && <label className="field-label">{humanize(fieldKey)}</label>}
         <select value={stringValue} onChange={(e) => onChange(e.target.value)}>
+          {fieldKey.toLowerCase() === "status" && <option value="">Select status</option>}
+          {!known && stringValue !== "" && <option value={stringValue}>{stringValue}</option>}
           {selectOptions.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
+      </div>
+    );
+  }
+
+  if (datePickers && typeof value === "string" && DATE_KEYS.has(fieldKey.toLowerCase())) {
+    const picked = ISO_DATE.test(stringValue);
+    return (
+      <div className={wrapperClass}>
+        {!hideLabel && <label className="field-label">{humanize(fieldKey)}</label>}
+        <input type="date" value={picked ? stringValue : ""} onChange={(e) => onChange(e.target.value)} />
+        {stringValue !== "" && !picked && <p className="field-hint">Drafted as &ldquo;{stringValue}&rdquo;. Pick a date to replace it.</p>}
       </div>
     );
   }
@@ -287,15 +331,23 @@ export default function SchemaForm({
   value,
   onChange,
   suggestions,
+  datePickers = false,
+  shape,
 }: {
   value: Record<string, Json>;
   onChange: (next: Record<string, Json>) => void;
   suggestions?: Record<string, string[]>;
+  /** Show a calendar for date fields (project documents). */
+  datePickers?: boolean;
+  /** The template's starter data; lets a list that was emptied still offer Add. */
+  shape?: Record<string, Json>;
 }) {
   const keys = Object.keys(value);
 
   return (
     <SuggestionsContext.Provider value={suggestions}>
+      <ShapeContext.Provider value={shape}>
+      <DatePickersContext.Provider value={datePickers}>
       <div className="form-sections">
         {keys.map((key) => {
           const Icon = getFieldIcon(key);
@@ -315,6 +367,8 @@ export default function SchemaForm({
           );
         })}
       </div>
+      </DatePickersContext.Provider>
+      </ShapeContext.Provider>
     </SuggestionsContext.Provider>
   );
 }

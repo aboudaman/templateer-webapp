@@ -15,3 +15,13 @@ export function toArray<T>(value: T[] | T | null | undefined): T[] {
 export function toText(value: string | null | undefined): string {
   return typeof value === "string" ? value : "";
 }
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** A date field: "2026-09-03" becomes "September 3, 2026". Text such as "Sept 3" or "Q4" is kept as written. */
+export function toDateText(value: string | null | undefined): string {
+  const t = toText(value).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+  if (!m || !MONTHS[Number(m[2]) - 1]) return t;
+  return `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}

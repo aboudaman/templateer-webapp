@@ -74,6 +74,11 @@ button {
   max-width: 960px;
 }
 
+/* Tables with many columns need the room so every heading stays on screen. */
+.shell-xwide {
+  max-width: min(1400px, 100%);
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 40px 18px 96px;
@@ -514,7 +519,9 @@ textarea:focus {
 input[type="text"],
 input[type="email"],
 input[type="password"],
-input[type="number"] {
+input[type="number"],
+input[type="date"],
+input[type="datetime-local"] {
   width: 100%;
   padding: 11px 14px;
   font-family: var(--font-sans);
@@ -529,7 +536,9 @@ input[type="number"] {
 input[type="text"]:focus,
 input[type="email"]:focus,
 input[type="password"]:focus,
-input[type="number"]:focus {
+input[type="number"]:focus,
+input[type="date"]:focus,
+input[type="datetime-local"]:focus {
   outline: none;
   border-color: var(--page-accent, var(--accent-default));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-accent, var(--accent-default)) 16%, transparent);
@@ -802,3 +811,412 @@ a.ghost-button {
   color: var(--accent-default);
   flex-shrink: 0;
 }
+
+/* ---------- Account forms: inline checks and errors ---------- */
+
+.auth-name-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.auth-field {
+  margin-bottom: 16px;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--error);
+}
+
+.field-ok {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 0;
+  font-size: 0.86rem;
+  color: #1f7a4d;
+}
+
+.pw-checks {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.pw-checks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pw-checks li.ok {
+  color: #1f7a4d;
+}
+
+.pw-checks li.bad {
+  color: var(--error);
+}
+
+.pw-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.pw-meter-bar {
+  flex: 0 0 120px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.pw-meter-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.pw-weak .pw-meter-bar span { width: 33%; background: var(--error); }
+.pw-okay .pw-meter-bar span { width: 66%; background: #d99a00; }
+.pw-strong .pw-meter-bar span { width: 100%; background: #1f7a4d; }
+
+/* ---------- Account page ---------- */
+
+.account-card {
+  margin-bottom: 24px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+
+.account-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+
+.account-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 18px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.account-facts dt {
+  color: var(--ink-soft);
+}
+
+.account-facts dd {
+  margin: 0;
+}
+
+.account-danger {
+  border: 2px solid var(--error);
+  background: var(--error-glow);
+}
+
+.account-danger h2 {
+  color: var(--error);
+}
+
+.account-danger ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--error);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Account menu (header dropdown) ---------- */
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger[aria-expanded="true"] {
+  border-color: var(--accent-default);
+  box-shadow: var(--shadow-sm);
+}
+
+.account-menu-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-default);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.account-avatar.large {
+  width: 40px;
+  height: 40px;
+  font-size: 0.95rem;
+  flex: 0 0 auto;
+}
+
+.account-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.account-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.account-menu-head div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-menu-head strong {
+  font-size: 0.95rem;
+}
+
+.account-menu-email {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-menu-plan {
+  margin-top: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-default);
+}
+
+.account-menu-panel a,
+.account-menu-panel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-menu-panel a:hover,
+.account-menu-panel button:hover,
+.account-menu-panel a:focus-visible,
+.account-menu-panel button:focus-visible {
+  background: var(--surface-alt);
+  outline: none;
+}
+
+.account-menu-signout {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--rule);
+}
+
+/* ---------- Account area ---------- */
+
+.account-nav {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 22px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.account-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.account-nav a:hover {
+  color: var(--ink);
+}
+
+.account-nav a.active {
+  color: var(--accent-default);
+  border-bottom-color: var(--accent-default);
+}
+
+.account-title {
+  margin: 0 0 18px;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+}
+
+.billing-confirm {
+  padding: 16px;
+  border: 1px solid var(--error);
+  border-radius: var(--radius-md);
+  background: var(--error-glow);
+}
+
+.billing-confirm p {
+  margin: 0 0 14px;
+}
+
+.billing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.billing-table th,
+.billing-table td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+
+.billing-table th {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.billing-links {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .account-menu-name {
+    display: none;
+  }
+}
+
+/* Progress while a draft or file is being made */
+.draft-progress {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--page-accent, var(--accent-default));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--page-accent, var(--accent-default)) 8%, var(--surface));
+}
+.draft-progress-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.95rem; color: var(--ink); }
+.draft-progress-head span { font-size: 0.82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.draft-progress-bar { height: 4px; margin: 10px 0 12px; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--page-accent, var(--accent-default)) 18%, transparent); }
+.draft-progress-bar i {
+  display: block; width: 35%; height: 100%; border-radius: 2px; background: var(--page-accent, var(--accent-default));
+  animation: draft-slide 1.4s ease-in-out infinite;
+}
+@keyframes draft-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.draft-progress-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.88rem; }
+.draft-progress-steps li { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+.draft-progress-steps li.active { color: var(--ink); font-weight: 600; }
+.draft-progress-steps li.done { color: var(--ink); }
+.draft-progress-steps .dot { width: 6px; height: 6px; margin: 0 4px; border-radius: 50%; background: var(--rule-strong); }
+.draft-progress-hint { margin: 10px 0 0; font-size: 0.8rem; color: var(--ink-soft); }
+.spin { animation: draft-spin 0.9s linear infinite; }
+@keyframes draft-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .draft-progress-bar i { animation: none; width: 100%; opacity: 0.5; }
+  .spin { animation: none; }
+}
+
+/* Pickers inside forms: date calendar and status list */
+.field-group input[type="date"], .field-group select { width: 100%; }
+
+/* Blank-template preview in a dialog */
+.pm-modal { width: min(1100px, 94vw); max-height: 90vh; padding: 0; border: none; border-radius: var(--radius-md, 12px); background: var(--surface); box-shadow: 0 24px 60px rgba(14, 22, 48, 0.35); overflow: hidden; }
+.pm-modal[open] { display: flex; flex-direction: column; }
+.pm-modal::backdrop { background: rgba(14, 22, 48, 0.55); }
+.pm-modal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--rule-strong); }
+.pm-modal-body { padding: 18px; overflow: auto; }
+
+.preview-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 28px; }
+.preview-row .mode-switch { margin-bottom: 0; }
+
+/* RACI form */
+.raci-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.raci-role { display: flex; gap: 6px; align-items: center; }
+.raci-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.raci-table th { padding: 8px 10px; text-align: left; white-space: normal; overflow-wrap: anywhere; min-width: 110px; vertical-align: bottom; color: var(--ink-soft); font-weight: 600; border-bottom: 1px solid var(--rule-strong); }
+.raci-table td { padding: 6px 6px 6px 0; vertical-align: middle; }
+.raci-table td:first-child { min-width: 240px; }
+.raci-table select { min-width: 150px; }

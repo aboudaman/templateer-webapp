@@ -26,7 +26,7 @@ export async function POST() {
 
   const portalSession = await stripe.billingPortal.sessions.create({
     customer: row.stripeCustomerId,
-    return_url: appUrl,
+    return_url: `${appUrl}/account/billing`,
   });
 
   return NextResponse.redirect(portalSession.url, { status: 303 });

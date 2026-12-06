@@ -89,6 +89,18 @@ export function accessEndedEmail(name: string | null | undefined): Mail {
   };
 }
 
+export function accountDeletedEmail(name?: string | null): Mail {
+  const hi = firstName(name);
+  return {
+    subject: "Your Templateer account is deleted",
+    html: layout(`Your account is deleted, ${hi}`, [
+      "We've removed your account and its data, and cancelled any subscription so you won't be charged again.",
+      "If you didn't do this, reply to this email right away.",
+    ]),
+    text: `Your account is deleted, ${hi}.\n\nWe've removed your account and its data, and cancelled any subscription so you won't be charged again.\nIf you didn't do this, reply to this email right away.`,
+  };
+}
+
 /** A short note to the owner. */
 export function adminNoticeEmail(subject: string, lines: string[]): Mail {
   return {

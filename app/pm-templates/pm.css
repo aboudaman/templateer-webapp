@@ -38,7 +38,7 @@
 .pm-box { padding: 12px 14px; font-size: 0.86rem; font-style: italic; color: var(--ink-soft); border: 1px solid var(--rule-strong); }
 .pm-table-scroll { overflow-x: auto; }
 .pm-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-.pm-table th { padding: 8px 10px; text-align: left; white-space: nowrap; color: #fff; background: var(--pm-accent, #1f3a5f); border: 1px solid var(--pm-accent, #1f3a5f); }
+.pm-table th { padding: 8px 10px; text-align: left; white-space: normal; overflow-wrap: break-word; vertical-align: bottom; line-height: 1.25; min-width: 84px; color: #fff; background: var(--pm-accent, #1f3a5f); border: 1px solid var(--pm-accent, #1f3a5f); }
 .pm-table td { height: 34px; padding: 6px 10px; border: 1px solid var(--rule-strong); }
 .pm-table td.pre { font-weight: 600; background: var(--surface-alt); }
 .pm-table td.calc { font-size: 0.84rem; background: var(--surface-alt); }
@@ -54,7 +54,12 @@
   width: 100%; height: 100%; min-height: 36px; padding: 6px 12px; font: inherit; font-size: 0.88rem; color: var(--ink);
   background: transparent; border: none; border-radius: 0;
 }
-.pm-table td.edit { padding: 0; min-width: 140px; }
+.pm-table td.edit { padding: 0; min-width: 84px; }
+.pm-table td.edit.date { min-width: 134px; }
+.pm-table td.edit.pct { min-width: 104px; }
+.pm-table td.edit.long .pm-cell-text { min-height: 64px; }
+.pm-table td.edit.status { min-width: 128px; }
+.pm-table td.calc { min-width: 72px; }
 .pm-fields input:focus, .pm-table td.edit input:focus, .pm-textarea:focus {
   outline: 2px solid var(--accent-pm); outline-offset: -2px; background: color-mix(in srgb, var(--accent-pm) 5%, var(--surface));
 }
@@ -97,3 +102,44 @@
 .pm-swatch { width: 32px; height: 32px; cursor: pointer; border: 2px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--rule-strong); }
 .pm-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
 .pm-colour-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+
+/* Status list and calendar fields */
+.pm-table td.edit select.pm-status {
+  width: 100%; min-height: 36px; padding: 6px 22px 6px 10px; font: inherit; font-size: 0.88rem; color: var(--ink);
+  background-color: transparent; border: none; border-radius: 0; cursor: pointer;
+}
+.pm-table td.edit select.pm-status:focus { outline: 2px solid var(--accent-pm); outline-offset: -2px; }
+.pm-fields input[type="date"], .pm-fields input[type="datetime-local"], .pm-table td.edit input[type="date"] { cursor: pointer; }
+.pm-fields input[type="date"]::-webkit-calendar-picker-indicator,
+.pm-fields input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.pm-table td.edit input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.75; }
+.pm-legacy { display: block; padding: 0 12px 6px; font-size: 0.74rem; color: var(--ink-soft); }
+
+/* Long answers: a text box that grows, in a column wide enough to read */
+.pm-table td.edit.long { min-width: 150px; vertical-align: top; }
+.pm-cell-text {
+  display: block; width: 100%; min-height: 36px; padding: 8px 10px; font: inherit; font-size: 0.88rem; line-height: 1.45;
+  color: var(--ink); background: transparent; border: none; border-radius: 0; resize: none; overflow: hidden;
+}
+.pm-cell-text:focus { outline: 2px solid var(--accent-pm); outline-offset: -2px; background: var(--surface); }
+.pm-table td.edit.long.cf-green .pm-cell-text, .pm-table td.edit.long.cf-amber .pm-cell-text, .pm-table td.edit.long.cf-red .pm-cell-text { color: inherit; }
+.pm-mode-help { margin: -14px 0 18px; font-size: 0.9rem; color: var(--ink-soft); }
+
+.pm-row-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.pm-paper h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 0.95rem; color: var(--ink); }
+
+/* Header fields: wrap long values instead of cutting them off */
+.pm-fields > div.edit .pm-cell-text { min-height: 36px; padding: 8px 12px; }
+.pm-table td.edit { vertical-align: top; }
+
+/* Tables with many columns: narrower columns, text wraps so values and headings all stay on screen */
+.pm-table.dense th { min-width: 56px; padding: 8px 5px; }
+.pm-table.dense td.edit { min-width: 62px; }
+.pm-table.dense td.edit.long { min-width: 100px; }
+.pm-table.dense td.edit.date { min-width: 128px; }
+.pm-table.dense td.edit.status { min-width: 112px; }
+.pm-table.dense td.edit.pct { min-width: 92px; }
+.pm-table.dense td.calc { min-width: 60px; }
+
+.pm-table th[title] { cursor: help; }

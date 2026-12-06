@@ -1,8 +1,12 @@
 import Link from "next/link";
 import Logo from "@/app/components/Logo";
-import { LogIn, LogOut, Sparkles, CreditCard, UserPlus, ShieldCheck } from "lucide-react";
+import { LogIn, Sparkles, UserPlus } from "lucide-react";
 import { auth, signOut } from "@/lib/auth";
-import { isAdmin, hasStripeBilling, aiDraftUsage } from "@/lib/usage";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { users } from "@/lib/db/schema";
+import { isAdmin, aiDraftUsage } from "@/lib/usage";
+import AccountMenu from "@/app/components/AccountMenu";
 
 export default async function Header() {
   const session = await auth();
@@ -12,7 +16,7 @@ export default async function Header() {
       <Logo />
       <div className="site-header-right">
         {session?.user?.id ? (
-          <SignedInStatus userId={session.user.id} name={session.user.name} email={session.user.email} />
+          <SignedInStatus userId={session.user.id} />
         ) : (
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             <Link href="/pricing" className="ghost-button">
@@ -31,19 +35,11 @@ export default async function Header() {
   );
 }
 
-async function SignedInStatus({
-  userId,
-  name,
-  email,
-}: {
-  userId: string;
-  name?: string | null;
-  email?: string | null;
-}) {
-  const [usage, admin, billing] = await Promise.all([
+async function SignedInStatus({ userId }: { userId: string }) {
+  const [usage, admin, [person]] = await Promise.all([
     aiDraftUsage(userId),
     isAdmin(userId),
-    hasStripeBilling(userId),
+    db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, userId)).limit(1),
   ]);
   const { subscribed, used, limit } = usage;
 
@@ -65,38 +61,22 @@ async function SignedInStatus({
         )}
       </span>
 
-      {admin && (
-        <Link href="/admin" className="ghost-button">
-          <ShieldCheck size={14} /> Admin
-        </Link>
-      )}
-
-      {billing ? (
-        <form action="/api/stripe/portal" method="POST">
-          <button type="submit" className="ghost-button">
-            <CreditCard size={14} /> Manage billing
-          </button>
-        </form>
-      ) : !subscribed ? (
+      {!subscribed && (
         <Link href="/pricing" className="ghost-button">
           <Sparkles size={14} /> Upgrade
         </Link>
-      ) : null}
+      )}
 
-      <span className="site-header-name" title={email ?? undefined}>
-        {name ?? email}
-      </span>
-
-      <form
-        action={async () => {
+      <AccountMenu
+        name={person?.name ?? ""}
+        email={person?.email ?? ""}
+        plan={admin ? "Administrator" : subscribed ? "Pro plan" : "Free plan"}
+        admin={admin}
+        signOutAction={async () => {
           "use server";
           await signOut();
         }}
-      >
-        <button type="submit" className="ghost-button">
-          <LogOut size={14} /> Sign out
-        </button>
-      </form>
+      />
     </div>
   );
 }

@@ -32,9 +32,31 @@ export function sanitizeFill(template: PmTemplate, raw: unknown): PmFill {
   });
 }
 
-/** Columns that hold dates. The page shows a date picker for them and Excel gets real dates. */
-export const DATE_COLUMN =
-  /^(date|start|end|start date|finish date|due date|date logged|date raised|check by|needed from|needed until|planned date|forecast date|actual date|decision date|date requested|audit date)$/i;
+/**
+ * Labels that hold a date: "Date", "Due date", "Date raised", "Start", "End" and so on.
+ * The page shows a calendar picker for them and Excel gets real dates.
+ * "Date and time" is a separate case (see DATE_TIME_LABEL).
+ */
+export const DATE_COLUMN = /^(?!.*\band time\b)(?:.*\bdate\b.*|start|end|finish|due|updated on|check by|needed from|needed until)$/i;
+
+/** A label that holds a date and a time of day. */
+export const DATE_TIME_LABEL = /\bdate and time\b/i;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-12-03" becomes "3 Dec 2026" and "2026-12-03T14:30" becomes "3 Dec 2026, 14:30". Anything else is returned as typed. */
+export function readableDate(text: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?$/.exec(text.trim());
+  if (!m) return text;
+  const month = MONTHS[Number(m[2]) - 1];
+  if (!month) return text;
+  return `${Number(m[3])} ${month} ${m[1]}${m[4] ? `, ${m[4]}` : ""}`;
+}
+
+/** What a header field or table cell shows in a Word file: dates in words, everything else as typed. */
+export function displayValue(text: string, label: string): string {
+  return DATE_COLUMN.test(label) || DATE_TIME_LABEL.test(label) ? readableDate(text) : text;
+}
 
 /** A typed number becomes a real number, and a picked date a real date, so Excel formulas can use them. */
 export function asCellValue(text: string, column = "", isPercent = false): string | number | Date {
@@ -51,4 +73,15 @@ export function asCellValue(text: string, column = "", isPercent = false): strin
     }
   }
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : text;
+}
+
+/** Columns that hold sentences rather than a word or a number. Wider in Excel, and a growing text box on the page. */
+export const WIDE_COLUMN = /description|requirement|risk|issue|lesson|action|notes|finding|activity|decision|strategy|criteria|name|context|expectation|response|resolution|recommendation|basis|work package|stakeholder|item|criterion|mitigation|contingency|trigger|plan|rationale|reason|comment|benefit|cause|impact on|justification|deliverable|objective|scope|assumption|constraint/i;
+
+/** Short identifiers, scores and choices that stay a one-line box even when the label contains a wide word. */
+const NARROW_COLUMN = /\b(id|no|score|rating|rank|owner|category|type|level)\b|\(\d|\bstrategy$/i;
+
+/** True when a table column should be a multi-line text box on the page. */
+export function isLongTextColumn(column: string): boolean {
+  return WIDE_COLUMN.test(column) && !NARROW_COLUMN.test(column) && !DATE_COLUMN.test(column);
 }

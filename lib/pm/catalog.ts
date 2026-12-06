@@ -358,18 +358,21 @@ export const PM_TEMPLATES: PmTemplate[] = [
     description: "Key dates the project must reach, with planned, forecast and actual dates.",
     blocks: [
       F("Project name", "Prepared by"),
-      G(undefined, ["ID", "Milestone", "Description", "Planned date", "Forecast date", "Actual date", "Variance (days)", "Status", "Mandatory (yes or no)"], 15, {
+      G(undefined, ["ID", "Milestone", "Description", "Planned date", "Forecast date", "Actual date", "Variance (days)", "Status", "Date check", "Mandatory (yes or no)"], 15, {
         calc: {
           "Variance (days)": 'IF({Planned date}="","",IF({Actual date}<>"",{Actual date}-{Planned date},IF({Forecast date}<>"",{Forecast date}-{Planned date},"")))',
-          Status: 'IF({Milestone}="","",IF({Actual date}<>"","Achieved",IF({Planned date}="","",IF(AND({Forecast date}<>"",{Forecast date}>{Planned date}),"Late forecast",IF(TODAY()>{Planned date},"Overdue","On track")))))',
+          "Date check": 'IF({Milestone}="","",IF({Actual date}<>"","Achieved",IF({Planned date}="","",IF(AND({Forecast date}<>"",{Forecast date}>{Planned date}),"Late forecast",IF(TODAY()>{Planned date},"Overdue","On track")))))',
         },
         cf: [
           { col: "Status", when: '{Status}="Achieved"', color: "green" },
-          { col: "Status", when: '{Status}="On track"', color: "green" },
-          { col: "Status", when: '{Status}="Late forecast"', color: "amber" },
-          { col: "Status", when: '{Status}="Overdue"', color: "red" },
+          { col: "Status", when: '{Status}="At risk"', color: "amber" },
+          { col: "Status", when: '{Status}="Missed"', color: "red" },
+          { col: "Date check", when: '{Date check}="Achieved"', color: "green" },
+          { col: "Date check", when: '{Date check}="On track"', color: "green" },
+          { col: "Date check", when: '{Date check}="Late forecast"', color: "amber" },
+          { col: "Date check", when: '{Date check}="Overdue"', color: "red" },
         ],
-        note: "The Excel file works out variance and a green, amber or red status from your planned, forecast and actual dates.",
+        note: "The Excel file works out variance and a green, amber or red date check from your planned, forecast and actual dates. You choose the status yourself.",
       }),
     ],
   },
@@ -383,21 +386,22 @@ export const PM_TEMPLATES: PmTemplate[] = [
     keywords: "gantt timeline plan",
     blocks: [
       F("Project name", "Project manager", "Start date"),
-      G(undefined, ["Task", "Start", "End", "Duration (days)", "Owner", "% complete", "Progress", "Status", "Notes"], 25, {
+      G(undefined, ["Task", "Start", "End", "Duration (days)", "Owner", "% complete", "Progress", "Status", "Schedule flag", "Notes"], 25, {
         calc: {
           "Duration (days)": 'IF(OR({Start}="",{End}=""),"",{End}-{Start}+1)',
           Progress: 'IF({% complete}="","",REPT("█",MIN(10,MAX(0,ROUND(N({% complete})*10,0))))&REPT("░",10-MIN(10,MAX(0,ROUND(N({% complete})*10,0)))))',
-          Status: 'IF({Task}="","",IF(N({% complete})>=1,"Done",IF(OR({Start}="",{End}=""),"",IF(TODAY()>{End},"Late",IF(TODAY()>={Start},"In progress","Not started")))))',
+          "Schedule flag": 'IF(OR({Task}="",{End}="",N({% complete})>=1,{Status}="Complete",{Status}="Cancelled"),"",IF(TODAY()>{End},"Late",IF(TODAY()>={Start},"On time","")))',
         },
         pct: ["% complete"],
         bars: ["Progress"],
         cf: [
-          { col: "Status", when: '{Status}="Done"', color: "green" },
-          { col: "Status", when: '{Status}="In progress"', color: "green" },
-          { col: "Status", when: '{Status}="Late"', color: "red" },
+          { col: "Status", when: '{Status}="Complete"', color: "green" },
+          { col: "Status", when: '{Status}="On hold"', color: "amber" },
+          { col: "Schedule flag", when: '{Schedule flag}="On time"', color: "green" },
+          { col: "Schedule flag", when: '{Schedule flag}="Late"', color: "red" },
         ],
         gantt: { start: "Start", end: "End", progress: "% complete", weeks: 26 },
-        note: "The Excel file adds a weekly Gantt chart that shades itself from your start and end dates, shows progress in a darker colour and marks the current week. Status is worked out for you.",
+        note: "The Excel file adds a weekly Gantt chart that shades itself from your start and end dates, shows progress in a darker colour and marks the current week. You choose each task\'s status; the schedule flag marks open tasks that are late.",
       }),
     ],
   },
@@ -444,19 +448,19 @@ export const PM_TEMPLATES: PmTemplate[] = [
     keywords: "budget tracker",
     blocks: [
       F("Project name", "Prepared by", "Currency"),
-      G(undefined, ["Category", "Description", "Budget", "Actual", "Variance", "% used", "Used", "Status"], 20, {
+      G(undefined, ["Category", "Description", "Budget", "Actual", "Variance", "% used", "Used", "Budget flag"], 20, {
         calc: {
           Variance: 'IF({Budget}="","",{Budget}-{Actual})',
           "% used": 'IF(OR({Budget}="",{Budget}=0),"",{Actual}/{Budget})',
           Used: 'IF({% used}="","",REPT("█",MIN(10,MAX(0,ROUND(N({% used})*10,0))))&REPT("░",10-MIN(10,MAX(0,ROUND(N({% used})*10,0)))))',
-          Status: 'IF({% used}="","",IF({% used}>1,"Over budget",IF({% used}>=0.8,"Watch","OK")))',
+          "Budget flag": 'IF({% used}="","",IF({% used}>1,"Over budget",IF({% used}>=0.8,"Watch","OK")))',
         },
         sum: ["Budget", "Actual", "Variance"],
         bars: ["Used"],
         cf: [
-          { col: "Status", when: '{Status}="OK"', color: "green" },
-          { col: "Status", when: '{Status}="Watch"', color: "amber" },
-          { col: "Status", when: '{Status}="Over budget"', color: "red" },
+          { col: "Budget flag", when: '{Budget flag}="OK"', color: "green" },
+          { col: "Budget flag", when: '{Budget flag}="Watch"', color: "amber" },
+          { col: "Budget flag", when: '{Budget flag}="Over budget"', color: "red" },
           { col: "Variance", when: 'AND(ISNUMBER({Variance}),{Variance}<0)', color: "red" },
         ],
         note: "The Excel file shows a progress bar for how much of each budget is used, and flags Watch from 80% and Over budget above 100%.",
