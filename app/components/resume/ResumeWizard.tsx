@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, Sparkles } from "lucide-react";
+import { AlertCircle, Loader2, Sparkles } from "lucide-react";
+import DraftProgress from "@/app/components/DraftProgress";
 import { RoleSelection } from "@/lib/resume/categories";
-import { useWorkspace } from "@/lib/resume/workspace";
+import { updateWorkspace, useWorkspace } from "@/lib/resume/workspace";
 import RoleCategoryPicker from "./RoleCategoryPicker";
 import JobDescriptionField, { Plan } from "./JobDescriptionField";
 import ResumeUpload from "./ResumeUpload";
@@ -35,7 +36,7 @@ export default function ResumeWizard({
   onJobDescriptionChange: (next: string) => void;
   onDrafted: (data: Record<string, unknown>) => void;
 }) {
-  const { resume } = useWorkspace();
+  const { resume, jobTitle, company } = useWorkspace();
   const [notes, setNotes] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,8 +50,9 @@ export default function ResumeWizard({
     try {
       const form = new FormData();
       form.append("templateId", templateId);
+      if (jobTitle.trim()) form.append("roleTitle", jobTitle.trim());
       if (role) {
-        form.append("roleTitle", role.title);
+        if (!jobTitle.trim()) form.append("roleTitle", role.title);
         form.append("roleGroupId", role.groupId);
       }
       if (notes.trim()) form.append("notes", notes.trim());
@@ -123,15 +125,37 @@ export default function ResumeWizard({
             <p>Optional. Tailor the draft to a specific posting.</p>
           </div>
         </header>
+        <div className="field-grid" style={{ marginBottom: 12 }}>
+          <div>
+            <label className="field-label" htmlFor="rw-job">Job title applied for</label>
+            <input id="rw-job" type="text" value={jobTitle} onChange={(e) => updateWorkspace({ jobTitle: e.target.value })} placeholder="Senior Data Analyst" />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="rw-company">Company</label>
+            <input id="rw-company" type="text" value={company} onChange={(e) => updateWorkspace({ company: e.target.value })} placeholder="Nimbus Health" />
+          </div>
+        </div>
         <JobDescriptionField value={jobDescription} onChange={onJobDescriptionChange} plan={plan} />
       </section>
 
       <div className="submit-row">
-        <button className="submit-button" type="button" onClick={handleGenerate} disabled={!canSubmit}>
-          <Sparkles size={16} /> {working ? "Drafting your resume…" : "Generate draft"}
+        <button className={`submit-button${working ? " working" : ""}`} type="button" onClick={handleGenerate} disabled={!canSubmit} aria-busy={working}>
+          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Drafting your resume…" : "Generate draft"}
         </button>
-        <span className="status-text">You’ll review and edit everything before downloading.</span>
+        <span className="status-text">You’ll see the finished resume before you download it.</span>
       </div>
+
+      {working && (
+        <DraftProgress
+          title="Drafting your resume"
+          steps={[
+            { label: "Reading your background", after: 0 },
+            { label: jobDescription.trim() && plan?.subscribed ? "Matching it to the job description" : "Writing the sections", after: 3 },
+            { label: "Checking the draft", after: 14 },
+          ]}
+          hint="This usually takes 15 to 30 seconds. Keep this page open."
+        />
+      )}
 
       {error && (
         <div className="error-box">

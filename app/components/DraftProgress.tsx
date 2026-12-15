@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Loader2 } from "lucide-react";
 
 export interface ProgressStep {
@@ -15,6 +16,9 @@ export interface ProgressStep {
  */
 export default function DraftProgress({ title, steps, hint }: { title: string; steps: ProgressStep[]; hint?: string }) {
   const [seconds, setSeconds] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     const started = Date.now();
@@ -27,7 +31,8 @@ export default function DraftProgress({ title, steps, hint }: { title: string; s
     if (seconds >= s.after) current = i;
   });
 
-  return (
+  const card = (
+    <div className="working-overlay">
     <div className="draft-progress" role="status" aria-live="polite">
       <div className="draft-progress-head">
         <strong>{title}</strong>
@@ -46,5 +51,8 @@ export default function DraftProgress({ title, steps, hint }: { title: string; s
       </ol>
       {hint && <p className="draft-progress-hint">{hint}</p>}
     </div>
+    </div>
   );
+  // Rendered on the body so no parent layout can clip or offset it.
+  return mounted ? createPortal(card, document.body) : null;
 }

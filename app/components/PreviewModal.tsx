@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 /** A dialog that opens over the page. Esc, the Close button and a click outside all close it. */
-export default function PreviewModal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+export default function PreviewModal({ open, onClose, title, heading, children }: { open: boolean; onClose: () => void; title: string; heading?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -23,7 +23,7 @@ export default function PreviewModal({ open, onClose, title, children }: { open:
       }}
     >
       <div className="pm-modal-bar">
-        <strong>Preview: blank template</strong>
+        <strong>{heading ?? "Preview: blank template"}</strong>
         <button type="button" className="ghost-button" onClick={onClose}>
           <X size={14} /> Close
         </button>

@@ -9,11 +9,13 @@ import type { RoleSelection } from "./categories";
 export interface Workspace {
   role: RoleSelection | null;
   jobDescription: string;
+  jobTitle: string; // the job applied for, reused by the cover letter
+  company: string;
   resume: { name: string; text: string } | null; // an uploaded resume, as text
   resumeData: Record<string, unknown> | null; // a resume built or drafted on this site
 }
 
-const EMPTY: Workspace = { role: null, jobDescription: "", resume: null, resumeData: null };
+const EMPTY: Workspace = { role: null, jobDescription: "", jobTitle: "", company: "", resume: null, resumeData: null };
 const KEY = "templateer-workspace";
 
 let cache: Workspace | null = null;

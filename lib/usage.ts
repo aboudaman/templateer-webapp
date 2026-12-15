@@ -1,4 +1,4 @@
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, ne } from "drizzle-orm";
 import { db } from "./db";
 import { subscriptions, aiDraftLogs, users } from "./db/schema";
 
@@ -57,11 +57,23 @@ function startOfCurrentMonth(): Date {
   return new Date(now.getFullYear(), now.getMonth(), 1);
 }
 
+/** Small AI suggestions (a bullet or a summary fix) are logged under this id and do not use up a draft. */
+export const SUGGESTION_LOG_ID = "resume-suggest";
+export const SUBSCRIBER_SUGGESTIONS_PER_MONTH = 200;
+
 export async function countAiDraftsThisMonth(userId: string): Promise<number> {
   const rows = await db
     .select({ id: aiDraftLogs.id })
     .from(aiDraftLogs)
-    .where(and(eq(aiDraftLogs.userId, userId), gte(aiDraftLogs.createdAt, startOfCurrentMonth())));
+    .where(and(eq(aiDraftLogs.userId, userId), ne(aiDraftLogs.templateId, SUGGESTION_LOG_ID), gte(aiDraftLogs.createdAt, startOfCurrentMonth())));
+  return rows.length;
+}
+
+export async function countSuggestionsThisMonth(userId: string): Promise<number> {
+  const rows = await db
+    .select({ id: aiDraftLogs.id })
+    .from(aiDraftLogs)
+    .where(and(eq(aiDraftLogs.userId, userId), eq(aiDraftLogs.templateId, SUGGESTION_LOG_ID), gte(aiDraftLogs.createdAt, startOfCurrentMonth())));
   return rows.length;
 }
 
@@ -70,7 +82,10 @@ export async function logAiDraft(userId: string, templateId: string): Promise<vo
 }
 
 export async function countAiDraftsTotal(userId: string): Promise<number> {
-  const rows = await db.select({ id: aiDraftLogs.id }).from(aiDraftLogs).where(eq(aiDraftLogs.userId, userId));
+  const rows = await db
+    .select({ id: aiDraftLogs.id })
+    .from(aiDraftLogs)
+    .where(and(eq(aiDraftLogs.userId, userId), ne(aiDraftLogs.templateId, SUGGESTION_LOG_ID)));
   return rows.length;
 }
 

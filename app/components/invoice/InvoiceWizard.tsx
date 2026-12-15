@@ -1,5 +1,6 @@
 "use client";
 
+import DraftProgress from "@/app/components/DraftProgress";
 import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
@@ -289,6 +290,17 @@ export default function InvoiceWizard({
         <button className="submit-button" type="button" onClick={handleGenerate} disabled={!canSubmit}>
           <Sparkles size={16} /> {working ? "Drafting your invoice…" : "Generate invoice draft"}
         </button>
+        {working && (
+          <DraftProgress
+            title="Drafting your invoice"
+            steps={[
+              { label: "Reading your description", after: 0 },
+              { label: "Filling in the line items", after: 3 },
+              { label: "Checking the totals", after: 10 },
+            ]}
+            hint="Keep this page open."
+          />
+        )}
         <span className="status-text">You’ll review and edit it before downloading.</span>
       </div>
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   Sparkles, PenLine, Download, RotateCcw, Eye,
-  CheckCircle2, AlertCircle,
+  CheckCircle2, AlertCircle, Loader2, FileText, Gauge,
 } from "lucide-react";
 import { TEMPLATE_META, TemplateMeta } from "@/lib/templateMeta";
 import { validateDraft } from "@/lib/validateDraft";
@@ -15,6 +15,7 @@ import RaciForm from "@/app/components/RaciForm";
 import DraftProgress from "@/app/components/DraftProgress";
 import PreviewModal from "@/app/components/PreviewModal";
 import TemplateOutline from "@/app/components/TemplateOutline";
+import DocumentPreview from "@/app/components/DocumentPreview";
 import { CATEGORY_ICONS } from "@/app/components/fieldIcons";
 import BackLink from "@/app/components/BackLink";
 import ResumeWizard from "@/app/components/resume/ResumeWizard";
@@ -23,6 +24,7 @@ import AtsPanel from "@/app/components/resume/AtsPanel";
 import type { Plan } from "@/app/components/resume/JobDescriptionField";
 import { keywordsForSelection, RoleSelection } from "@/lib/resume/categories";
 import { updateWorkspace, useWorkspace } from "@/lib/resume/workspace";
+import { resumeToText } from "@/lib/resume/alignment";
 import InvoiceWizard from "@/app/components/invoice/InvoiceWizard";
 import InvoiceTools from "@/app/components/invoice/InvoiceTools";
 import InvoiceTotals from "@/app/components/invoice/InvoiceTotals";
@@ -38,7 +40,7 @@ const CATEGORY_COLOR: Record<TemplateMeta["category"], string> = {
   "PM docs": "var(--accent-pm)",
 };
 
-type Mode = "describe" | "manual";
+type Mode = "describe" | "manual" | "document" | "score";
 type Status = "idle" | "working" | "error";
 type RenderStatus = "idle" | "rendering" | "done" | "error";
 
@@ -124,11 +126,23 @@ export default function TemplateDetailPage() {
   // Resume-only state
   const [plan, setPlan] = useState<Plan | null>(null);
   // Role, job description and an uploaded resume are shared with the cover letter page.
-  const { role, jobDescription } = useWorkspace();
+  const { role, jobDescription, jobTitle } = useWorkspace();
   const setRole = (next: RoleSelection | null) => updateWorkspace({ role: next });
   const setJobDescription = (next: string) => updateWorkspace({ jobDescription: next });
   const [atsRunToken, setAtsRunToken] = useState(0);
   const [aiDraftReady, setAiDraftReady] = useState(false);
+  const [editCount, setEditCount] = useState(0);
+  const [regenDone, setRegenDone] = useState(false);
+  const [atsScore, setAtsScore] = useState<number | null>(null);
+  const [scoreSeen, setScoreSeen] = useState(false);
+  const [barPulse, setBarPulse] = useState(false);
+  const [flashField, setFlashField] = useState(false);
+  const [skipRegen, setSkipRegen] = useState(false);
+  const [needTouched, setNeedTouched] = useState<Record<string, boolean>>({});
+  const [addedTerms, setAddedTerms] = useState<string[]>([]);
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenError, setRegenError] = useState<string | null>(null);
+  const [keywordMap, setKeywordMap] = useState<{ matched: string[]; missing: string[] } | null>(null);
 
   const needsPlan = true; // downloads depend on the plan for every template
   const planLoaded = plan !== null;
@@ -174,6 +188,24 @@ export default function TemplateDetailPage() {
     );
   }
 
+  // Send the person to the field that stops the download, instead of only showing an error.
+  function showProblem(problem: string) {
+    setRenderError(problem);
+    setRenderStatus("error");
+    setMode("document");
+    const missingName = /name/i.test(problem);
+    setTimeout(() => {
+      const el = missingName ? document.getElementById("need-fullName") : document.getElementById("document-pane");
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (missingName) {
+        (el as HTMLInputElement).focus({ preventScroll: true });
+        setFlashField(true);
+        setTimeout(() => setFlashField(false), 2500);
+      }
+    }, 120);
+  }
+
   async function handleDescribeSubmit() {
     if (!promptText.trim() || !template) return;
     setPromptStatus("working");
@@ -197,12 +229,13 @@ export default function TemplateDetailPage() {
           setAiDraftReady(true);
           setRenderStatus("idle");
           setRenderError(null);
-          setMode("manual");
+          setMode("document");
         }
       } else {
         // Resume/Invoice: hand off to the manual view so they can review/edit before downloading.
         setPromptStatus("idle");
-        setMode("manual");
+        setAiDraftReady(true);
+        setMode(isInvoice ? "manual" : "document");
       }
     } catch (err) {
       setPromptError(err instanceof Error ? err.message : "Something went wrong.");
@@ -214,8 +247,7 @@ export default function TemplateDetailPage() {
     if (!template) return;
     const validationError = validateDraft(template.id as TemplateId, formData);
     if (validationError) {
-      setRenderError(validationError);
-      setRenderStatus("error");
+      showProblem(validationError);
       return;
     }
     setRenderStatus("rendering");
@@ -296,23 +328,280 @@ export default function TemplateDetailPage() {
     const drafted = isInvoice ? { ...data, design: formData.design } : data; // an AI draft keeps the chosen look
     setFormData(isInvoice && invoiceTools ? applyInvoiceDefaults(drafted, invoiceTools) : drafted);
     setAiDraftReady(true);
+    setScoreSeen(false);
+    setSkipRegen(false);
+    setBarPulse(true);
+    setTimeout(() => setBarPulse(false), 12000);
     if (isResume) {
       setAtsRunToken((n) => n + 1); // score the AI draft straight away
       updateWorkspace({ resumeData: data }); // available to the cover letter
     }
     setRenderStatus("idle");
     setRenderError(null);
-    setMode("manual");
+    setMode(isInvoice ? "manual" : "document");
+    if (!isInvoice) setTimeout(() => document.querySelector(".mode-row, .preview-row")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+  }
+
+  async function handleRegenerate() {
+    if (!template) return;
+    setRegenerating(true);
+    setRegenError(null);
+    setRegenDone(false);
+    try {
+      const form = new FormData();
+      form.append("templateId", template.id);
+      const title = jobTitle.trim() || role?.title;
+      if (title) form.append("roleTitle", title);
+      if (role) form.append("roleGroupId", role.groupId);
+      form.append("resumeText", resumeToText(formData));
+      form.append(
+        "notes",
+        "This is the candidate's current resume. Keep every fact, employer, date and number exactly as written. Rewrite the summary and bullets so they speak to the job description." +
+          (addedTerms.length ? ` The candidate confirmed these skills are true for them, so work them into the summary and bullets where they fit, and keep them in Skills: ${addedTerms.join(", ")}.` : "")
+      );
+      if (jobDescription.trim() && plan?.subscribed) form.append("jobDescription", jobDescription.trim());
+      const res = await fetch("/api/resume/draft", { method: "POST", body: form });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `Request failed with status ${res.status}`);
+      setFormData(body.data);
+      updateWorkspace({ resumeData: body.data });
+      setAddedTerms([]);
+      setEditCount(0);
+      setAtsRunToken((n) => n + 1);
+      setMode("document");
+      setRegenDone(true);
+      // Take the person to the download button once the new version is on screen.
+      setTimeout(() => {
+        const el = document.getElementById("download-section");
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        el?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
+      }, 150);
+    } catch (err) {
+      setRegenError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setRegenerating(false);
+    }
   }
 
   function switchMode(next: Mode) {
     setMode(next);
+    if (next === "score") setScoreSeen(true);
     setPromptError(null);
     setRenderError(null);
   }
 
+  const atsPanel = isResume ? (
+        <AtsPanel
+          templateId={template.id}
+          data={formData}
+          role={role}
+          jobDescription={jobDescription}
+          onJobDescriptionChange={setJobDescription}
+          showJobDescription={mode !== "describe"}
+          ready={validateDraft(template.id as TemplateId, formData) === null}
+          plan={plan}
+          runToken={atsRunToken}
+          onKeywords={setKeywordMap}
+          onScore={setAtsScore}
+          editCount={editCount}
+          onApplyEdit={(edits) => {
+            const next: Record<string, unknown> = { ...formData };
+            const jobs = Array.isArray(formData.experience) ? (formData.experience as Record<string, unknown>[]).map((j): Record<string, unknown> & { bullets: string[] } => ({ ...j, bullets: Array.isArray(j.bullets) ? [...(j.bullets as string[])] : [] })) : [];
+            const contact = { ...((formData.contact ?? {}) as Record<string, unknown>) };
+            let skills = Array.isArray(formData.skills) ? [...(formData.skills as string[])] : [];
+            let changed = 0;
+            for (const edit of edits) {
+              const text = edit.text.trim();
+              if (!text) continue;
+              const r = Math.min(Math.max(edit.roleIndex ?? 0, 0), jobs.length - 1);
+              if (edit.kind === "summary") next.summary = text;
+              else if (edit.kind === "bullet" && r >= 0) (jobs[r].bullets as string[]).push(text);
+              else if (edit.kind === "replaceBullet" && r >= 0 && edit.bulletIndex !== undefined && edit.bulletIndex < (jobs[r].bullets as string[]).length) (jobs[r].bullets as string[])[edit.bulletIndex] = text;
+              else if (edit.kind === "contact" && edit.field) contact[edit.field] = text;
+              else if (edit.kind === "date" && r >= 0 && (edit.field === "startDate" || edit.field === "endDate")) jobs[r][edit.field] = text;
+              else if (edit.kind === "skills") {
+                const add = text.split(",").map((x) => x.trim()).filter((x) => x && !skills.some((k) => k.toLowerCase() === x.toLowerCase()));
+                skills = [...skills, ...add];
+              } else continue;
+              changed++;
+            }
+            if (!changed) return;
+            next.experience = jobs;
+            next.contact = contact;
+            next.skills = skills;
+            setFormData(next);
+            setEditCount((n) => n + changed);
+            setRegenDone(false);
+            updateWorkspace({ resumeData: next });
+            setRenderStatus("idle");
+          }}
+          addedTerms={addedTerms}
+          onRegenerate={handleRegenerate}
+          regenerating={regenerating}
+          regenError={regenError}
+          onAddSkill={(term) => {
+            const skills = Array.isArray(formData.skills) ? (formData.skills as string[]) : [];
+            if (skills.some((x) => String(x).toLowerCase() === term.toLowerCase())) return;
+            const next = { ...formData, skills: [...skills, term] };
+            setFormData(next);
+            setAddedTerms((a) => [...a, term]);
+            setRegenDone(false);
+            updateWorkspace({ resumeData: next });
+            setRenderStatus("idle");
+          }}
+        />
+  ) : null;
+
+  const toneOf = (n: number) => (n >= 70 ? "tone-good" : n >= 50 ? "tone-warn" : "tone-bad");
+  const isEmptyDeep = (v: unknown): boolean =>
+    typeof v === "string" ? !v.trim() : Array.isArray(v) ? v.every(isEmptyDeep) : v && typeof v === "object" ? Object.values(v as object).every(isEmptyDeep) : true;
+  const isBlank = !isInvoice && isEmptyDeep(formData);
+  const pendingRegen = isResume && !regenerating && (editCount > 0 || addedTerms.length > 0) && !skipRegen;
+  const blockReason = regenerating
+    ? "Your resume is being regenerated. Download will be available in a moment."
+    : isBlank
+    ? "There is nothing to download yet. Fill in your details or generate a draft first."
+    : pendingRegen
+    ? "You changed your resume. Regenerate it to include the changes, then download."
+    : null;
+  const goRegenerate = () => {
+    switchMode("score");
+    setTimeout(() => document.querySelector(".ats-regen")?.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+  };
+
+  const documentPane = isBlank ? (
+    <div id="document-pane" className="empty-doc">
+      <h3>There is no document yet</h3>
+      <p>Your document appears here once you fill in your details or generate a draft.</p>
+      <div className="preview-actions">
+        <button type="button" className="submit-button" onClick={() => switchMode("describe")}>
+          <Sparkles size={16} /> Describe it and let AI draft it
+        </button>
+        <button type="button" className="ghost-button" onClick={() => switchMode("manual")}>
+          <PenLine size={14} /> Fill it in manually
+        </button>
+      </div>
+    </div>
+  ) : (
+    <div id="document-pane">
+      {aiDraftReady && (
+        <section className="next-steps" aria-label="Check your draft">
+          <h3><CheckCircle2 size={18} /> Your draft is ready. Check it before you download.</h3>
+          <ol>
+            <li>
+              <strong>Read your document below.</strong> The AI wrote it from what you gave it, so check the facts, dates and wording.{" "}
+              <button type="button" className="link-button" onClick={() => switchMode("manual")}>Change details</button>
+            </li>
+            {isResume && (
+              <li>
+                <strong>Improve your ATS score.</strong> See how well it will read in applicant tracking systems and how closely it matches the job. Fix weak points there and the score updates.{" "}
+                <button type="button" className="link-button" onClick={() => switchMode("score")}>
+                  Open ATS score &amp; job match{atsScore !== null ? ` (now ${atsScore})` : ""}
+                </button>
+              </li>
+            )}
+            <li><strong>Download</strong> your file with the <strong>Download {template.fileExtension === "xlsx" ? "Excel" : "Word"} file</strong> button in the bar at the bottom of the screen (or under the document).</li>
+          </ol>
+        </section>
+      )}
+          {regenDone && (
+            <div className="success-box" style={{ marginTop: 0, marginBottom: 20 }}>
+              <CheckCircle2 size={15} /> Your resume was regenerated. Check it here, then download.
+            </div>
+          )}
+          {(isResume || template.id === "cover-letter") && (() => {
+            const contact = (formData.contact ?? {}) as Record<string, unknown>;
+            const val = (k: string) => String(k === "fullName" ? contact.fullName ?? "" : formData[k] ?? "");
+            const setVal = (k: string, v: string) => {
+              setNeedTouched((t) => ({ ...t, [k]: true }));
+              const next = k === "fullName" ? { ...formData, contact: { ...contact, fullName: v } } : { ...formData, [k]: v };
+              setFormData(next);
+              updateWorkspace({ resumeData: next });
+              setRenderError(null);
+              setRenderStatus("idle");
+            };
+            const wanted = [
+              { k: "fullName", label: "Your name", placeholder: "Ada Lovelace" },
+              ...(template.id === "cover-letter"
+                ? [
+                    { k: "companyName", label: "Company you are applying to", placeholder: "Nimbus Health" },
+                    { k: "jobTitle", label: "Job title", placeholder: "Senior Data Analyst" },
+                  ]
+                : []),
+            ].filter((w) => !val(w.k).trim() || needTouched[w.k]);
+            if (wanted.length === 0) return null;
+            return (
+              <div className={`preview-needed${flashField ? " need-flash" : ""}`}>
+                <strong>Needed before downloading</strong>
+                <div className="field-grid">
+                  {wanted.map((w) => (
+                    <div key={w.k}>
+                      <label className="field-label" htmlFor={`need-${w.k}`}>{w.label}</label>
+                      <input id={`need-${w.k}`} type="text" value={val(w.k)} placeholder={w.placeholder} onChange={(e) => setVal(w.k, e.target.value)} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+          <DocumentPreview template={template} data={formData} highlight={isResume ? keywordMap?.matched : undefined} />
+          <div className="preview-actions" id="download-section">
+            {canDownload || !planLoaded ? (
+              <button
+                type="button"
+                className={`submit-button${renderStatus === "rendering" ? " working" : ""}`}
+                onClick={() => handleFormDownload(isInvoice ? "pdf" : undefined)}
+                disabled={renderStatus === "rendering" || !planLoaded || Boolean(blockReason)}
+              >
+                {renderStatus === "rendering" ? <Loader2 size={16} className="spin" /> : <Download size={16} />}{" "}
+                {renderStatus === "rendering"
+                  ? "Preparing your file…"
+                  : isInvoice
+                  ? "Download PDF"
+                  : `Download ${template.fileExtension === "xlsx" ? "Excel" : "Word"} file`}
+              </button>
+            ) : (
+              <Link
+                className="submit-button"
+                href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}
+              >
+                <Sparkles size={16} /> {plan?.signedIn ? "Subscribe to download" : "Sign in to subscribe"}
+              </Link>
+            )}
+            <button type="button" className="ghost-button" onClick={() => switchMode("manual")}>
+              <PenLine size={14} /> Change details
+            </button>
+          </div>
+          {pendingRegen && (
+            <div className="regen-block">
+              <AlertCircle size={15} /> {blockReason}{" "}
+              <button type="button" className="link-button" onClick={goRegenerate}>Go to Regenerate</button>
+              {regenError && (
+                <>
+                  {" · "}
+                  <button type="button" className="link-button" onClick={() => setSkipRegen(true)}>Download without regenerating</button>
+                </>
+              )}
+            </div>
+          )}
+          {planLoaded && !canDownload && (
+            <p className="field-hint">Everything here is free to fill in and preview. Downloading is part of the Pro plan.</p>
+          )}
+          {renderStatus === "done" && (
+            <div className="success-box">
+              <CheckCircle2 size={15} /> Done. Your file has downloaded.
+            </div>
+          )}
+          {renderStatus === "error" && renderError && (
+            <div className="error-box">
+              <AlertCircle size={15} /> {renderError}
+            </div>
+          )}
+    </div>
+  );
+
   return (
-    <main className="shell shell-wide" style={{ "--page-accent": CATEGORY_COLOR[template.category] } as React.CSSProperties}>
+    <main className={`shell shell-wide${!isInvoice && mode !== "describe" ? " has-action-bar" : ""}`} style={{ "--page-accent": CATEGORY_COLOR[template.category] } as React.CSSProperties}>
       <BackLink />
 
       <div className="detail-header">
@@ -344,6 +633,30 @@ export default function TemplateDetailPage() {
         >
           <PenLine size={15} /> Fill in manually
         </button>
+        {!isInvoice && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "document"}
+            className={`mode-option${mode === "document" ? " mode-active" : ""}`}
+            onClick={() => switchMode("document")}
+          >
+            <FileText size={15} /> Your document
+          </button>
+        )}
+        {isResume && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "score"}
+            className={`mode-option${mode === "score" ? " mode-active" : ""}`}
+            onClick={() => switchMode("score")}
+          >
+            <Gauge size={15} /> ATS score &amp; job match
+            {atsScore !== null && <span className={`tab-score ${toneOf(atsScore)}`}>{atsScore}</span>}
+            {aiDraftReady && !scoreSeen && <span className="tab-hint">Improve</span>}
+          </button>
+        )}
       </div>
       <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
         <Eye size={14} /> Preview blank template
@@ -464,10 +777,10 @@ export default function TemplateDetailPage() {
       )}
 
       {mode === "manual" && (
-        <>
+        <div>
           {aiDraftReady && (
             <div className="success-box" style={{ marginTop: 0, marginBottom: 20 }}>
-              <CheckCircle2 size={15} /> Your draft is ready. Check each section, fix anything that isn&rsquo;t right, then generate your file.
+              <CheckCircle2 size={15} /> Your draft is ready. Check each section and fix anything that isn&rsquo;t right, and the document next to it updates as you go.
             </div>
           )}
 
@@ -511,30 +824,22 @@ export default function TemplateDetailPage() {
           {isInvoice && <InvoiceTotals data={formData} />}
 
           <div className="submit-row">
-            {canDownload || !planLoaded ? (
-              <>
-                <button
-                  className="submit-button"
-                  onClick={() => handleFormDownload(isInvoice ? "pdf" : undefined)}
-                  disabled={renderStatus === "rendering" || !planLoaded}
-                >
-                  <Download size={16} />{" "}
-                  {renderStatus === "rendering" ? "Generating…" : isInvoice ? "Download PDF" : "Generate & download"}
-                </button>
-                {isInvoice && (
+            {isInvoice ? (
+              canDownload || !planLoaded ? (
+                <>
+                  <button className="submit-button" onClick={() => handleFormDownload("pdf")} disabled={renderStatus === "rendering" || !planLoaded}>
+                    <Download size={16} /> {renderStatus === "rendering" ? "Preparing…" : "Download PDF"}
+                  </button>
                   <button type="button" className="ghost-button" onClick={() => handleFormDownload()} disabled={renderStatus === "rendering" || !planLoaded}>
                     <Download size={14} /> Download Excel
                   </button>
-                )}
-              </>
-            ) : (
-              <Link
-                className="submit-button"
-                href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}
-              >
-                <Sparkles size={16} /> {plan?.signedIn ? "Subscribe to download" : "Sign in to subscribe"}
-              </Link>
-            )}
+                </>
+              ) : (
+                <Link className="submit-button" href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}>
+                  <Sparkles size={16} /> {plan?.signedIn ? "Subscribe to download" : "Sign in to subscribe"}
+                </Link>
+              )
+            ) : null}
             <button type="button" className="ghost-button" onClick={handleResetForm}>
               <RotateCcw size={14} /> Clear form
             </button>
@@ -544,7 +849,7 @@ export default function TemplateDetailPage() {
             <p className="field-hint">Filling in and previewing are free. Downloading is part of the Pro plan.</p>
           )}
 
-          {renderStatus === "rendering" && isPMDoc && (
+          {renderStatus === "rendering" && (
             <DraftProgress
               title="Building your file"
               steps={[
@@ -569,20 +874,81 @@ export default function TemplateDetailPage() {
             </div>
           )}
 
-        </>
+        </div>
       )}
 
+      {!isInvoice && <div hidden={mode !== "document"}>{documentPane}</div>}
       {isResume && (
-        <AtsPanel
-          templateId={template.id}
-          data={formData}
-          role={role}
-          jobDescription={jobDescription}
-          onJobDescriptionChange={setJobDescription}
-          showJobDescription={mode === "manual"}
-          ready={validateDraft(template.id as TemplateId, formData) === null}
-          plan={plan}
-          runToken={atsRunToken}
+        <div hidden={mode !== "score"}>
+          <section className="score-intro" aria-label="How to raise your score">
+            <h3>Raise your score here</h3>
+            <ul>
+              <li>Use <strong>Fix with AI</strong> under any check that is not green, and <strong>Improve with AI</strong> under any job duty that is not covered.</li>
+              <li>Select the missing keywords that are true for you to add them to your skills.</li>
+              <li>The score, the job match and your document update as soon as you apply a change. Then regenerate for a polished version, or download.</li>
+            </ul>
+          </section>
+          {atsPanel}
+        </div>
+      )}
+
+      {!isInvoice && mode !== "describe" && (
+        <div className={`action-bar${barPulse && !blockReason ? " action-bar-pulse" : ""}`} role="region" aria-label="Download your document">
+          <div className="action-bar-info">
+            {isResume && atsScore !== null && (
+              <button type="button" className={`action-score ${toneOf(atsScore)}`} onClick={() => switchMode("score")}>
+                <Gauge size={14} /> ATS score <strong>{atsScore}</strong>
+              </button>
+            )}
+            {blockReason ? (
+              <span className="action-error">
+                <AlertCircle size={14} /> {blockReason}{" "}
+                {pendingRegen && <button type="button" className="link-button" onClick={goRegenerate}>Go to Regenerate</button>}
+                {pendingRegen && regenError && (
+                  <button type="button" className="link-button" onClick={() => setSkipRegen(true)}>Download without regenerating</button>
+                )}
+              </span>
+            ) : barPulse && renderStatus !== "done" ? (
+              <span className="action-hint">Your document is ready. Download it here <span aria-hidden="true">→</span></span>
+            ) : null}
+            {renderStatus === "error" && renderError && !blockReason && <span className="action-error"><AlertCircle size={14} /> {renderError}</span>}
+            {renderStatus === "done" && <span className="action-done"><CheckCircle2 size={14} /> Your file has downloaded.</span>}
+          </div>
+          {canDownload || !planLoaded ? (
+            <button
+              type="button"
+              className={`submit-button${renderStatus === "rendering" ? " working" : ""}`}
+              onClick={() => {
+                const problem = validateDraft(template.id as TemplateId, formData);
+                if (problem) {
+                  showProblem(problem);
+                  return;
+                }
+                setBarPulse(false);
+                handleFormDownload();
+              }}
+              disabled={renderStatus === "rendering" || !planLoaded || Boolean(blockReason)}
+            >
+              {renderStatus === "rendering" ? <Loader2 size={16} className="spin" /> : <Download size={16} />}{" "}
+              {renderStatus === "rendering" ? "Preparing…" : `Download ${template.fileExtension === "xlsx" ? "Excel" : "Word"} file`}
+            </button>
+          ) : (
+            <Link className="submit-button" href={plan?.signedIn ? "/pricing" : `/sign-in?callbackUrl=${encodeURIComponent(`/templates/${template.id}`)}`}>
+              <Sparkles size={16} /> {plan?.signedIn ? "Subscribe to download" : "Sign in to subscribe"}
+            </Link>
+          )}
+        </div>
+      )}
+      {regenerating && (
+        <DraftProgress
+          title="Regenerating your resume"
+          steps={[
+            { label: "Reading the job description", after: 0 },
+            { label: "Working your changes into the summary", after: 3 },
+            { label: "Rewriting the bullets around the job", after: 9 },
+            { label: "Keeping your facts, dates and numbers", after: 16 },
+          ]}
+          hint="This usually takes 15 to 30 seconds. Keep this page open."
         />
       )}
     </main>

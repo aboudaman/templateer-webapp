@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import DraftProgress from "@/app/components/DraftProgress";
 import { RoleSelection } from "@/lib/resume/categories";
 import { hasUsableResumeData, updateWorkspace, useWorkspace } from "@/lib/resume/workspace";
 import RoleCategoryPicker from "./RoleCategoryPicker";
@@ -40,8 +41,8 @@ export default function CoverLetterWizard({
   onJobDescriptionChange: (next: string) => void;
   onDrafted: (data: Record<string, unknown>) => void;
 }) {
-  const { resume, resumeData } = useWorkspace();
-  const [company, setCompany] = useState("");
+  const { resume, resumeData, jobTitle, company } = useWorkspace();
+  const setCompany = (v: string) => updateWorkspace({ company: v });
   const [hiringManager, setHiringManager] = useState("");
   const [tone, setTone] = useState<(typeof TONES)[number]["id"]>("professional");
   const [notes, setNotes] = useState("");
@@ -67,8 +68,9 @@ export default function CoverLetterWizard({
     try {
       const form = new FormData();
       form.append("templateId", templateId);
+      if (jobTitle.trim()) form.append("roleTitle", jobTitle.trim());
       if (role) {
-        form.append("roleTitle", role.title);
+        if (!jobTitle.trim()) form.append("roleTitle", role.title);
         form.append("roleGroupId", role.groupId);
       }
       if (company.trim()) form.append("company", company.trim());
@@ -120,6 +122,10 @@ export default function CoverLetterWizard({
         </header>
         <RoleCategoryPicker value={role} onChange={onRoleChange} />
         <div className="field-grid" style={{ marginTop: 14 }}>
+          <div>
+            <label className="field-label" htmlFor="cl-job">Job title applied for</label>
+            <input id="cl-job" type="text" value={jobTitle} onChange={(e) => updateWorkspace({ jobTitle: e.target.value })} placeholder="Senior Data Analyst" />
+          </div>
           <div>
             <label className="field-label" htmlFor="cl-company">Company</label>
             <input id="cl-company" type="text" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Nimbus Health" />
@@ -194,11 +200,23 @@ export default function CoverLetterWizard({
       </section>
 
       <div className="submit-row">
-        <button className="submit-button" type="button" onClick={handleGenerate} disabled={!canSubmit}>
-          <Sparkles size={16} /> {working ? "Writing your letter…" : "Generate cover letter"}
+        <button className={`submit-button${working ? " working" : ""}`} type="button" onClick={handleGenerate} disabled={!canSubmit} aria-busy={working}>
+          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Writing your letter…" : "Generate cover letter"}
         </button>
-        <span className="status-text">You’ll review and edit it before downloading.</span>
+        <span className="status-text">You’ll see the finished letter before you download it.</span>
       </div>
+
+      {working && (
+        <DraftProgress
+          title="Writing your letter"
+          steps={[
+            { label: "Reading your resume", after: 0 },
+            { label: "Writing the letter", after: 3 },
+            { label: "Checking the draft", after: 14 },
+          ]}
+          hint="This usually takes 15 to 30 seconds. Keep this page open."
+        />
+      )}
 
       {error && (
         <div className="error-box">

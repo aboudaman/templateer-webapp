@@ -141,3 +141,23 @@
   background: var(--page-accent, var(--accent-default));
   border-color: var(--page-accent, var(--accent-default));
 }
+
+/* Score changes after an edit: values move smoothly, and what changed is marked for a while */
+.ats-ring-value { transition: stroke-dasharray 0.8s ease, stroke 0.6s ease; }
+.ats-bar i { transition: width 0.7s ease, background 0.6s ease; }
+.ats-ring-wrap { display: grid; justify-items: center; gap: 8px; }
+.ats-delta { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.ats-delta-up { background: #d9f3e6; color: #0f6b44; }
+.ats-delta-down { background: #fbdcda; color: #a1231d; }
+.ats-changed { animation: ats-flash 2.4s ease-out 1; }
+@keyframes ats-flash { 0% { background: #fff6cc; } 100% { background: transparent; } }
+li.ats-align-item.ats-changed { animation-name: ats-flash-card; }
+@keyframes ats-flash-card { 0% { background: #fff6cc; } 100% { background: #fff; } }
+.ats-updating .ats-body, .ats-updating .ats-align, .ats-updating .ats-keywords { opacity: 0.6; transition: opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) { .ats-changed { animation: none; } .ats-ring-value, .ats-bar i { transition: none; } }
+
+/* Red, yellow and green wherever something is scored */
+.ats-good { --ats-color: #1f9d6a; }
+.ats-warn { --ats-color: #d49b00; }
+.ats-bad { --ats-color: #d64545; }
+.ats-check { padding: 8px 10px 8px 12px; border-left: 5px solid var(--ats-color); border-radius: 4px; background: color-mix(in srgb, var(--ats-color) 7%, transparent); }

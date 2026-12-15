@@ -29,31 +29,31 @@ export function validateDraft(templateId: TemplateId, data: any): string | null 
   switch (templateId) {
     case "resume-ats":
     case "resume-modern": {
-      if (!has(data?.contact?.fullName)) return "Add your name before generating.";
+      if (!has(data?.contact?.fullName)) return "Add your name before downloading.";
       const hasDetail =
         has(data?.summary) ||
         anyHas(data?.experience, ["title", "company"]) ||
         anyHas(data?.education, ["degree", "school"]) ||
         anyStringInArray(data?.skills);
       if (!hasDetail) {
-        return "Add at least one detail — a summary, a role, education, or a skill — before generating.";
+        return "Add at least one detail — a summary, a role, education, or a skill — before downloading.";
       }
       return null;
     }
 
     case "cover-letter": {
-      if (!has(data?.contact?.fullName)) return "Add your name before generating.";
-      if (!has(data?.companyName)) return "Add the company you're applying to before generating.";
-      if (!has(data?.jobTitle)) return "Add the job title before generating.";
+      if (!has(data?.contact?.fullName)) return "Add your name before downloading.";
+      if (!has(data?.companyName)) return "Add the company you're applying to before downloading.";
+      if (!has(data?.jobTitle)) return "Add the job title before downloading.";
       if (!anyStringInArray(data?.bodyParagraphs)) {
-        return "Write at least one paragraph before generating.";
+        return "Write at least one paragraph before downloading.";
       }
       return null;
     }
 
     case "invoice": {
-      if (!has(data?.from?.name)) return "Add your business name before generating.";
-      if (!has(data?.billTo?.name)) return "Add the client's name before generating.";
+      if (!has(data?.from?.name)) return "Add your business name before downloading.";
+      if (!has(data?.billTo?.name)) return "Add the client's name before downloading.";
       const hasLineItem = Array.isArray(data?.lineItems)
         ? data.lineItems.some((item: any) => has(item?.description) && Number(item?.quantity) > 0)
         : false;
@@ -72,7 +72,7 @@ export function validateDraft(templateId: TemplateId, data: any): string | null 
     }
 
     case "project-charter": {
-      if (!has(data?.projectName)) return "Add a project name before generating.";
+      if (!has(data?.projectName)) return "Add a project name before downloading.";
       const hasDetail =
         has(data?.purpose) ||
         anyStringInArray(data?.objectives) ||
@@ -80,40 +80,40 @@ export function validateDraft(templateId: TemplateId, data: any): string | null 
         anyHas(data?.milestones, ["name", "date"]) ||
         anyHas(data?.risks, ["description", "mitigation"]);
       if (!hasDetail) {
-        return "Add at least one detail — purpose, objectives, stakeholders, milestones, or risks — before generating.";
+        return "Add at least one detail — purpose, objectives, stakeholders, milestones, or risks — before downloading.";
       }
       return null;
     }
 
     case "status-report": {
-      if (!has(data?.projectName)) return "Add a project name before generating.";
+      if (!has(data?.projectName)) return "Add a project name before downloading.";
       const hasDetail =
         has(data?.summary) ||
         anyStringInArray(data?.accomplishments) ||
         anyStringInArray(data?.upcomingWork) ||
         anyHas(data?.issuesAndRisks, ["description"]);
       if (!hasDetail) {
-        return "Add at least one detail — a summary, accomplishments, upcoming work, or issues — before generating.";
+        return "Add at least one detail — a summary, accomplishments, upcoming work, or issues — before downloading.";
       }
       return null;
     }
 
     case "meeting-minutes": {
-      if (!has(data?.meetingTitle)) return "Add a meeting title before generating.";
+      if (!has(data?.meetingTitle)) return "Add a meeting title before downloading.";
       const hasDetail =
         anyStringInArray(data?.attendees) ||
         anyHas(data?.agendaItems, ["topic", "discussion"]) ||
         anyHas(data?.actionItems, ["task"]);
       if (!hasDetail) {
-        return "Add at least one detail — attendees, an agenda item, or an action item — before generating.";
+        return "Add at least one detail — attendees, an agenda item, or an action item — before downloading.";
       }
       return null;
     }
 
     case "raci-matrix": {
-      if (!has(data?.projectName)) return "Add a project name before generating.";
-      if (!anyStringInArray(data?.roles)) return "Add at least one role before generating.";
-      if (!anyHas(data?.tasks, ["task"])) return "Add at least one task before generating.";
+      if (!has(data?.projectName)) return "Add a project name before downloading.";
+      if (!anyStringInArray(data?.roles)) return "Add at least one role before downloading.";
+      if (!anyHas(data?.tasks, ["task"])) return "Add at least one task before downloading.";
       return null;
     }
 
