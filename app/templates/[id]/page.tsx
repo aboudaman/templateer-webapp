@@ -16,6 +16,7 @@ import DraftProgress from "@/app/components/DraftProgress";
 import PreviewModal from "@/app/components/PreviewModal";
 import TemplateOutline from "@/app/components/TemplateOutline";
 import DocumentPreview from "@/app/components/DocumentPreview";
+import ProtectedContent from "@/app/components/ProtectedContent";
 import { CATEGORY_ICONS } from "@/app/components/fieldIcons";
 import BackLink from "@/app/components/BackLink";
 import ResumeWizard from "@/app/components/resume/ResumeWizard";
@@ -544,7 +545,9 @@ export default function TemplateDetailPage() {
               </div>
             );
           })()}
-          <DocumentPreview template={template} data={formData} highlight={isResume ? keywordMap?.matched : undefined} />
+          <ProtectedContent active={!canDownload}>
+            <DocumentPreview template={template} data={formData} highlight={isResume ? keywordMap?.matched : undefined} />
+          </ProtectedContent>
           <div className="preview-actions" id="download-section">
             {canDownload || !planLoaded ? (
               <button
@@ -673,7 +676,9 @@ export default function TemplateDetailPage() {
       </div>
 
       <PreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} title={template.name}>
-        <TemplateOutline template={template} />
+        <ProtectedContent>
+          <TemplateOutline template={template} />
+        </ProtectedContent>
       </PreviewModal>
 
       {mode === "describe" && isResume && (

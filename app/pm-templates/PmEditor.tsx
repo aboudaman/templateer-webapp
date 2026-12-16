@@ -14,6 +14,7 @@ import { barShare, computeTable, ganttModel, heatCounts, todaySerial, type Compu
 import { COLOUR_BLIND_STATUS, DEFAULT_THEME, sanitizeTheme, statusColours, type PmTheme } from "@/lib/pm/theme";
 import PmPreview from "./PmPreview";
 import PreviewModal from "@/app/components/PreviewModal";
+import ProtectedContent from "@/app/components/ProtectedContent";
 
 const noop = () => () => {};
 const storageKey = (slug: string) => `pm-fill:${slug}`;
@@ -574,7 +575,9 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
 
       <PreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} title={template.name}>
         <div style={vars}>
-          <PmPreview template={template} />
+          <ProtectedContent>
+            <PmPreview template={template} />
+          </ProtectedContent>
         </div>
       </PreviewModal>
     </>
