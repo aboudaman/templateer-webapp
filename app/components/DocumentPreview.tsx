@@ -237,3 +237,86 @@ export default function DocumentPreview({ template, data, highlight }: { templat
     </>
   );
 }
+
+function Lines({ widths }: { widths: number[] }) {
+  return (
+    <>
+      {widths.map((w, i) => (
+        <span className="doc-line" style={{ width: `${w}%` }} key={i} />
+      ))}
+    </>
+  );
+}
+
+function BlankResume() {
+  return (
+    <>
+      <h1 className="doc-name"><span className="doc-line doc-line-name" /></h1>
+      <p className="doc-contact"><span className="doc-line" style={{ width: "62%" }} /></p>
+      <section>
+        <h2>Summary</h2>
+        <Lines widths={[100, 96, 70]} />
+      </section>
+      <section>
+        <h2>Experience</h2>
+        {[0, 1].map((j) => (
+          <div className="doc-job" key={j}>
+            <div className="doc-row">
+              <span className="doc-line" style={{ width: "46%" }} />
+              <span className="doc-line" style={{ width: "16%" }} />
+            </div>
+            <ul className="doc-blank-list">
+              {[92, 84, 88].map((w, i) => (
+                <li key={i}><span className="doc-line" style={{ width: `${w}%` }} /></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+      <section>
+        <h2>Education</h2>
+        <div className="doc-row">
+          <span className="doc-line" style={{ width: "50%" }} />
+          <span className="doc-line" style={{ width: "12%" }} />
+        </div>
+      </section>
+      <section>
+        <h2>Skills</h2>
+        <Lines widths={[90]} />
+      </section>
+    </>
+  );
+}
+
+function BlankCoverLetter() {
+  return (
+    <>
+      <h1 className="doc-name"><span className="doc-line doc-line-name" /></h1>
+      <p className="doc-contact"><span className="doc-line" style={{ width: "58%" }} /></p>
+      <p className="doc-letter-meta"><Lines widths={[18]} /></p>
+      <p className="doc-letter-meta"><Lines widths={[28, 34]} /></p>
+      <p><Lines widths={[40]} /></p>
+      <p><Lines widths={[22]} /></p>
+      {[0, 1, 2].map((p) => (
+        <p key={p}>
+          <Lines widths={[100, 97, 99, 64]} />
+        </p>
+      ))}
+      <p><Lines widths={[16, 24]} /></p>
+    </>
+  );
+}
+
+/** True when a blank preview can be drawn the way the real document looks. */
+export function hasBlankDocument(template: TemplateMeta): boolean {
+  return template.id.startsWith("resume-") || template.id === "cover-letter";
+}
+
+/** An empty resume or cover letter: the real layout with grey placeholder lines instead of text. */
+export function BlankDocument({ template }: { template: TemplateMeta }) {
+  return (
+    <article className="doc-paper doc-blank" aria-label={`Blank ${template.name}`}>
+      {template.id === "cover-letter" ? <BlankCoverLetter /> : <BlankResume />}
+    </article>
+  );
+}
