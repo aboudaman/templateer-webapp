@@ -42,7 +42,9 @@ type Box = { top: number; left: number; width: number; height: number };
 export default function TourHost() {
   const pathname = usePathname();
   const pathRef = useRef(pathname);
-  pathRef.current = pathname;
+  useEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
 
   const [tour, setTour] = useState<Tour | null>(null);
   const [index, setIndex] = useState(0);
@@ -74,7 +76,8 @@ export default function TourHost() {
     async (t: Tour, from: number, d: 1 | -1) => {
       const mine = ++token.current;
       let i = from;
-      while (i >= 0 && i < t.steps.length) {
+      let dir = d;
+      while (i < t.steps.length) {
         const step: TourStep = t.steps[i];
         await step.before?.();
         if (mine !== token.current) return;
@@ -93,10 +96,14 @@ export default function TourHost() {
           setIndex(i);
           return;
         }
-        i += d;
+        i += dir;
+        if (i < 0) {
+          // Nothing before this step can be shown, so go forward from the start.
+          i = 0;
+          dir = 1;
+        }
       }
-      if (i >= t.steps.length) void finish();
-      else if (i < 0) void goTo(t, 0, 1);
+      void finish();
     },
     [finish]
   );

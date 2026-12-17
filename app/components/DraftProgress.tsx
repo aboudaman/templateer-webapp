@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Check, Loader2 } from "lucide-react";
 
@@ -16,9 +16,12 @@ export interface ProgressStep {
  */
 export default function DraftProgress({ title, steps, hint }: { title: string; steps: ProgressStep[]; hint?: string }) {
   const [seconds, setSeconds] = useState(0);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
+  // False while the page is built on the server, true in the browser.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
     const started = Date.now();

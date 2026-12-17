@@ -8,11 +8,12 @@ const Terms = createContext<RegExp | null>(null);
 
 /** Marks job-description terms inside a piece of text. */
 function H({ children }: { children: string }): ReactNode {
-  const re = useContext(Terms);
-  if (!re || !children) return children;
+  const shared = useContext(Terms);
+  if (!shared || !children) return children;
+  // A private copy: matching moves lastIndex, and the shared one must not be changed.
+  const re = new RegExp(shared.source, shared.flags.includes("g") ? shared.flags : shared.flags + "g");
   const out: ReactNode[] = [];
   let last = 0;
-  re.lastIndex = 0;
   for (let m = re.exec(children); m; m = re.exec(children)) {
     if (m.index > last) out.push(children.slice(last, m.index));
     out.push(<mark key={m.index} className="doc-term">{m[0]}</mark>);

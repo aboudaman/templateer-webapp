@@ -109,7 +109,6 @@ export default function AtsPanel({
   const shown = useRef<FullResult | null>(null);
   const [alignChanged, setAlignChanged] = useState<Record<string, [string, string]>>({});
   const prevAlign = useRef<Record<string, string>>({});
-  const prevAlignPct = useRef<number | null>(null);
 
   // Always score what is in the form *now*, without re-running on every keystroke.
   const latest = useRef({ templateId, data, role, jobDescription });
@@ -384,7 +383,7 @@ export default function AtsPanel({
                   </div>
                 </PreviewModal>
                 <ul className="ats-align-list">
-                  {alignment.map((a, i) => (
+                  {alignment.map((a) => (
                     <li key={a.text} className={`ats-align-item ats-align-${a.status}${alignChanged[a.text] ? " ats-changed" : ""}`}>
                       <span className="ats-align-badge">{a.status === "aligned" ? "Covered" : a.status === "partial" ? "Partly" : "Not shown"}</span>
                       {alignChanged[a.text] && <span className="ats-delta ats-delta-up ats-delta-flag">Was {alignChanged[a.text][0] === "gap" ? "not shown" : alignChanged[a.text][0] === "partial" ? "partly" : "covered"}</span>}

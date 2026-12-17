@@ -40,9 +40,9 @@ body {
 
 body {
   background:
-    radial-gradient(1100px 420px at 12% -120px, color-mix(in srgb, var(--accent-default) 11%, transparent), transparent 70%),
-    radial-gradient(900px 380px at 92% -140px, color-mix(in srgb, var(--accent-pm) 9%, transparent), transparent 70%),
-    var(--paper);
+          radial-gradient(1100px 420px at 12% -120px, color-mix(in srgb, var(--accent-default) 11%, transparent), transparent 70%),
+          radial-gradient(900px 380px at 92% -140px, color-mix(in srgb, var(--accent-pm) 9%, transparent), transparent 70%),
+          var(--paper);
   background-repeat: no-repeat;
   min-height: 100vh;
   color: var(--ink);
@@ -156,7 +156,7 @@ button {
   transform: translateY(-3px);
   border-color: transparent;
   box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--card-accent) 45%, transparent),
-    0 2px 6px rgba(14, 22, 48, 0.06);
+  0 2px 6px rgba(14, 22, 48, 0.06);
 }
 
 .template-card-bar {
@@ -714,6 +714,7 @@ select:focus {
 .site-header-right {
   display: flex;
   align-items: center;
+  gap: 14px;
 }
 
 .site-header-user {
@@ -1446,3 +1447,18 @@ button.kw-added { cursor: default; opacity: 0.7; }
 .tour-count { font-size: 0.82rem; color: #6b7387; }
 .tour-actions { display: flex; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+/*
+ * Values set at run time. next/font puts --nf-display and --nf-body on <html>, and the pages set
+ * --page-accent and --card-accent in their style props. "initial" keeps them undefined, so the
+ * fallbacks in var(...) behave as before; this only lets editors find the names.
+ * :where() has no weight, so the real values always win.
+ */
+:where(:root) {
+  --nf-display: initial;
+  --nf-body: initial;
+  --page-accent: initial;
+  --card-accent: initial;
+}
+
+.tour-icon-button { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; }

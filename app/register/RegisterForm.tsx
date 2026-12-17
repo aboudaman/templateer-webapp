@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
+import Turnstile, { captchaEnabled } from "@/app/components/Turnstile";
 import { registerAction, type RegisterField, type RegisterState } from "./actions";
 import { MIN_PASSWORD_LENGTH, passwordLongEnough, passwordStrength, validEmail } from "@/lib/password-rules";
 
@@ -15,6 +16,14 @@ export default function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
   const [email, setEmail] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const [round, setRound] = useState(0);
+  const [seenState, setSeenState] = useState(state);
+  // A token works once, so show a fresh check after every answer from the server.
+  if (state !== seenState) {
+    setSeenState(state);
+    setRound((n) => n + 1);
+  }
   const [touched, setTouched] = useState<Partial<Record<RegisterField, boolean>>>({});
 
   const touch = (f: RegisterField) => setTouched((t) => (t[f] ? t : { ...t, [f]: true }));
@@ -131,7 +140,10 @@ export default function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
         {err("confirmPassword") && <p className="field-error" id="confirmPassword-error">{err("confirmPassword")}</p>}
       </div>
 
-      <button type="submit" className="submit-button" disabled={pending}>
+      <input type="hidden" name="captchaToken" value={captcha} />
+      <Turnstile onToken={setCaptcha} resetKey={round} />
+
+      <button type="submit" className="submit-button" disabled={pending || (captchaEnabled && !captcha)}>
         {pending ? "Creating account…" : "Create account"}
       </button>
     </form>
