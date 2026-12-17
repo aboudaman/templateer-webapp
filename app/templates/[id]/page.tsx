@@ -15,7 +15,7 @@ import RaciForm from "@/app/components/RaciForm";
 import DraftProgress from "@/app/components/DraftProgress";
 import PreviewModal from "@/app/components/PreviewModal";
 import TemplateOutline from "@/app/components/TemplateOutline";
-import DocumentPreview from "@/app/components/DocumentPreview";
+import DocumentPreview, { BlankDocument, hasBlankDocument } from "@/app/components/DocumentPreview";
 import ProtectedContent from "@/app/components/ProtectedContent";
 import { CATEGORY_ICONS } from "@/app/components/fieldIcons";
 import BackLink from "@/app/components/BackLink";
@@ -616,11 +616,12 @@ export default function TemplateDetailPage() {
       <p className="detail-desc">{template.description}</p>
 
       <div className="preview-row">
-      <div className="mode-switch" role="tablist" aria-label="Input mode">
+      <div className="mode-switch" role="tablist" aria-label="Input mode" data-tour="tabs">
         <button
           type="button"
           role="tab"
           aria-selected={mode === "describe"}
+          data-tour="tab-describe"
           className={`mode-option${mode === "describe" ? " mode-active" : ""}`}
           style={isInvoice ? { order: 2 } : undefined}
           onClick={() => switchMode("describe")}
@@ -631,6 +632,7 @@ export default function TemplateDetailPage() {
           type="button"
           role="tab"
           aria-selected={mode === "manual"}
+          data-tour="tab-manual"
           className={`mode-option${mode === "manual" ? " mode-active" : ""}`}
           onClick={() => switchMode("manual")}
         >
@@ -641,6 +643,7 @@ export default function TemplateDetailPage() {
             type="button"
             role="tab"
             aria-selected={mode === "document"}
+          data-tour="tab-document"
             className={`mode-option${mode === "document" ? " mode-active" : ""}`}
             onClick={() => switchMode("document")}
           >
@@ -652,6 +655,7 @@ export default function TemplateDetailPage() {
             type="button"
             role="tab"
             aria-selected={mode === "score"}
+          data-tour="tab-score"
             className={`mode-option${mode === "score" ? " mode-active" : ""}`}
             onClick={() => switchMode("score")}
           >
@@ -661,7 +665,7 @@ export default function TemplateDetailPage() {
           </button>
         )}
       </div>
-      <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
+      <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)} data-tour="preview-blank">
         <Eye size={14} /> Preview blank template
       </button>
       {canDownload ? (
@@ -677,7 +681,7 @@ export default function TemplateDetailPage() {
 
       <PreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} title={template.name}>
         <ProtectedContent>
-          <TemplateOutline template={template} />
+          {hasBlankDocument(template) ? <BlankDocument template={template} /> : <TemplateOutline template={template} />}
         </ProtectedContent>
       </PreviewModal>
 

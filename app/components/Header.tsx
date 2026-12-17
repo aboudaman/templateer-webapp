@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { isAdmin, aiDraftUsage } from "@/lib/usage";
 import AccountMenu from "@/app/components/AccountMenu";
+import TourButton from "@/app/components/tour/TourButton";
 
 export default async function Header() {
   const session = await auth();
@@ -15,6 +16,7 @@ export default async function Header() {
     <header className="site-header">
       <Logo />
       <div className="site-header-right">
+        <TourButton />
         {session?.user?.id ? (
           <SignedInStatus userId={session.user.id} />
         ) : (

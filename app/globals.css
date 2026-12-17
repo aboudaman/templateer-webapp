@@ -1418,3 +1418,31 @@ button.kw-added { cursor: default; opacity: 0.7; }
 .protected-hidden .protected-inner { filter: blur(18px); }
 .protected-notice { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: #3d465c; text-align: center; padding: 16px; }
 @media print { .protected { display: none !important; } }
+
+.captcha-box { margin: 14px 0 6px; min-height: 65px; }
+
+/* Blank resume / cover letter preview: grey placeholder lines in the real layout */
+.doc-line { display: block; height: 9px; margin: 8px 0; border-radius: 5px; background: #dfe3ec; }
+.doc-blank .doc-row { align-items: center; }
+.doc-blank .doc-row .doc-line { margin: 4px 0; }
+.doc-blank h1.doc-name { margin-bottom: 10px; }
+.doc-line-name { width: 38%; height: 22px; }
+.doc-blank-list { margin: 4px 0 0; padding-left: 20px; }
+.doc-blank-list li { margin: 0; }
+.doc-blank-list li .doc-line { margin: 7px 0; }
+.doc-blank .doc-letter-meta .doc-line, .doc-blank p .doc-line { margin: 7px 0; }
+
+/* Guided tour */
+.tour-root { position: fixed; inset: 0; z-index: 90; }
+.tour-blocker { position: absolute; inset: 0; }
+.tour-dim { position: absolute; inset: 0; background: rgba(14, 22, 48, 0.6); }
+.tour-spot { position: absolute; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 100vmax rgba(14, 22, 48, 0.6), 0 0 0 2px #fff inset; outline: 2px solid var(--page-accent, #3d4fd6); outline-offset: 0; transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease; }
+.tour-card { position: absolute; padding: 18px 20px 14px; background: #fff; color: #1b1f2a; border-radius: 12px; box-shadow: 0 16px 48px rgba(14, 22, 48, 0.35); outline: none; }
+.tour-card h2 { margin: 0 24px 6px 0; font-size: 1.05rem; }
+.tour-card p { margin: 0 0 14px; line-height: 1.5; color: #4a5368; }
+.tour-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: #5b6478; cursor: pointer; }
+.tour-close:hover { background: #eef0f6; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tour-count { font-size: 0.82rem; color: #6b7387; }
+.tour-actions { display: flex; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Header from "@/app/components/Header";
+import TourHost from "@/app/components/tour/TourHost";
 import Analytics, { CookieSettingsLink } from "@/app/components/Analytics";
 import "./globals.css";
 
@@ -95,6 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <CookieSettingsLink />
         </footer>
+        <TourHost />
         <Analytics />
       </body>
     </html>

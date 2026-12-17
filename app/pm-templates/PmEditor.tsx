@@ -223,7 +223,7 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
   return (
     <>
       <div className="preview-row">
-        <div className="mode-switch" role="tablist" aria-label="How to fill in this template">
+        <div className="mode-switch" role="tablist" aria-label="How to fill in this template" data-tour="tabs">
           <button type="button" role="tab" aria-selected={mode === "describe"} className={`mode-option${mode === "describe" ? " mode-active" : ""}`} onClick={() => setMode("describe")}>
             <Sparkles size={15} /> Describe with AI
           </button>
@@ -231,7 +231,7 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
             <PenLine size={15} /> Fill in manually
           </button>
         </div>
-        <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
+        <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)} data-tour="preview-blank">
           <Eye size={14} /> Preview blank template
         </button>
         {subscribed ? (
