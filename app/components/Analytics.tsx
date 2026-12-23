@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
 import Script from "next/script";
 import Link from "next/link";
 
@@ -165,5 +166,92 @@ export function CookieSettingsLink() {
     >
       Cookie settings
     </button>
+  );
+}
+
+/**
+ * Sends the two conversions Google Ads needs, once each:
+ *  - sign_up  after the registration form (the app redirects with ?signed_up=1)
+ *  - purchase after Stripe checkout (the app returns with ?upgraded=1&session_id=…)
+ * Nothing is sent unless the visitor accepted analytics cookies, because the Google
+ * tag is not loaded otherwise. The tracking parameters are removed from the address
+ * bar afterwards.
+ */
+type Gtag = (command: "event", name: string, params: Record<string, unknown>) => void;
+
+function sendWhenReady(name: string, params: Record<string, unknown>, onSent: () => void) {
+  let tries = 0;
+  const timer = window.setInterval(() => {
+    const gtag = (window as unknown as { gtag?: Gtag }).gtag;
+    tries += 1;
+    if (gtag) {
+      gtag("event", name, params);
+      onSent();
+      window.clearInterval(timer);
+    } else if (tries >= 40) {
+      window.clearInterval(timer); // the tag never loaded (declined, blocked, or slow)
+    }
+  }, 500);
+  return () => window.clearInterval(timer);
+}
+
+function ConversionEventsInner() {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (!GA_ID) return;
+    const signedUp = searchParams.get("signed_up") === "1";
+    const upgraded = searchParams.get("upgraded") === "1";
+    if (!signedUp && !upgraded) return;
+
+    const sessionId = searchParams.get("session_id") ?? "";
+    const value = Number(searchParams.get("value"));
+    const currency = (searchParams.get("currency") ?? "").toUpperCase();
+
+    const url = new URL(window.location.href);
+    ["signed_up", "upgraded", "session_id", "value", "currency"].forEach((k) => url.searchParams.delete(k));
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+
+    if (readStored() !== "granted") return;
+
+    const cancels: Array<() => void> = [];
+    const once = (key: string, name: string, params: Record<string, unknown>) => {
+      try {
+        if (window.sessionStorage.getItem(key)) return;
+      } catch {
+        // Storage blocked: send anyway.
+      }
+      cancels.push(
+        sendWhenReady(name, params, () => {
+          try {
+            window.sessionStorage.setItem(key, "1");
+          } catch {
+            // ignore
+          }
+        }),
+      );
+    };
+
+    if (signedUp) once("templateer-conv:sign_up", "sign_up", { method: "email" });
+    if (upgraded) {
+      const params: Record<string, unknown> = { transaction_id: sessionId || undefined };
+      if (Number.isFinite(value) && value > 0 && currency) {
+        params.value = value;
+        params.currency = currency;
+      }
+      once(`templateer-conv:purchase:${sessionId || "x"}`, "purchase", params);
+    }
+    return () => cancels.forEach((c) => c());
+  }, [searchParams]);
+
+  return null;
+}
+
+export function ConversionEvents() {
+  if (!GA_ID) return null;
+  return (
+    <Suspense fallback={null}>
+      <ConversionEventsInner />
+    </Suspense>
   );
 }

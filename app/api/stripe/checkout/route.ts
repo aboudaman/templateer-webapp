@@ -39,11 +39,22 @@ export async function POST() {
       })
     ).id;
 
+  // The amount is passed back so analytics can record the purchase value. Best-effort.
+  let valueParams = "";
+  try {
+    const price = await stripe.prices.retrieve(priceId);
+    if (price.unit_amount != null) {
+      valueParams = `&value=${price.unit_amount / 100}&currency=${price.currency}`;
+    }
+  } catch {
+    // Without it the purchase is still counted, just with no value.
+  }
+
   const checkoutSession = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
     line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${appUrl}/?upgraded=1`,
+    success_url: `${appUrl}/?upgraded=1&session_id={CHECKOUT_SESSION_ID}${valueParams}`,
     cancel_url: `${appUrl}/pricing`,
     metadata: { userId: session.user.id },
   });

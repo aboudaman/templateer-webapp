@@ -5,7 +5,9 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { hashPassword } from "@/lib/password";
 import { passwordLongEnough, validEmail, MIN_PASSWORD_LENGTH } from "@/lib/password-rules";
+import { headers } from "next/headers";
 import { signIn } from "@/lib/auth";
+import { CAPTCHA_MESSAGE, verifyTurnstile } from "@/lib/turnstile";
 import { sendEmail } from "@/lib/email";
 import { welcomeEmail } from "@/lib/email-templates";
 
@@ -18,6 +20,13 @@ export type RegisterState = {
 /** Only allow a same-site path as the place to go after registering. */
 function safeRedirect(value: string): string {
   return value.startsWith("/") && !value.startsWith("//") ? value : "/";
+}
+
+/** Marks the landing page so analytics can count the sign-up once. */
+function withSignedUp(path: string): string {
+  const url = new URL(path, "http://local");
+  url.searchParams.set("signed_up", "1");
+  return url.pathname + url.search + url.hash;
 }
 
 export async function registerAction(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
@@ -38,6 +47,11 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
   if (password !== confirmPassword) errors.confirmPassword = "Passwords don't match.";
   if (Object.keys(errors).length) return { errors, values };
 
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  if (!(await verifyTurnstile(formData.get("captchaToken"), ip))) {
+    return { errors: { form: CAPTCHA_MESSAGE }, values };
+  }
+
   const name = `${firstName} ${lastName}`;
   const passwordHash = await hashPassword(password);
 
@@ -57,6 +71,7 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
   await sendEmail({ to: email, sender: "registration", ...welcomeEmail(name) });
 
   // Signed straight in after registering. signIn redirects, so nothing below it runs.
-  await signIn("credentials", { email, password, redirectTo });
-  redirect(redirectTo);
+  const landing = withSignedUp(redirectTo);
+  await signIn("credentials", { email, password, redirectTo: landing });
+  redirect(landing);
 }

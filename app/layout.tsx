@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Header from "@/app/components/Header";
 import TourHost from "@/app/components/tour/TourHost";
-import Analytics, { CookieSettingsLink } from "@/app/components/Analytics";
+import Analytics, { ConversionEvents, CookieSettingsLink } from "@/app/components/Analytics";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import "./globals.css";
 
@@ -13,7 +13,7 @@ const body = Figtree({ subsets: ["latin"], variable: "--nf-body", display: "swap
 const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const SITE_NAME = "Templateer";
 const DESCRIPTION =
-    "Create a professional resume, invoice, or project management document in minutes. Fill in a guided form or describe it with AI, then download a ready-to-send Word or Excel file.";
+  "Create a professional resume, invoice, or project management document in minutes. Fill in a guided form or describe it with AI, then download a ready-to-send Word or Excel file.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -69,15 +69,15 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-      <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-      <script
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <Header />
-      {children}
-      <footer
+        />
+        <Header />
+        {children}
+        <footer
           style={{
             display: "flex",
             gap: 16,
@@ -87,20 +87,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             fontSize: "0.82rem",
             color: "var(--ink-soft)",
           }}
-      >
-        <span>© {new Date().getFullYear()} Templateer</span>
-        <Link href="/contact" style={{ color: "inherit", textDecoration: "underline" }}>
-          Contact
-        </Link>
-        <Link href="/privacy" style={{ color: "inherit", textDecoration: "underline" }}>
-          Privacy
-        </Link>
-        <CookieSettingsLink />
-      </footer>
-      <TourHost />
-      <Analytics />
-      <VercelAnalytics />
+        >
+          <span>© {new Date().getFullYear()} Templateer</span>
+          <Link href="/contact" style={{ color: "inherit", textDecoration: "underline" }}>
+            Contact
+          </Link>
+          <Link href="/privacy" style={{ color: "inherit", textDecoration: "underline" }}>
+            Privacy
+          </Link>
+          <CookieSettingsLink />
+        </footer>
+        <TourHost />
+        <Analytics />
+        <ConversionEvents />
+        <VercelAnalytics />
       </body>
-      </html>
+    </html>
   );
 }
