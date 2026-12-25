@@ -22,7 +22,7 @@ export default function HomePage() {
       <div className="masthead">
         <h1>Resumes, invoices and project documents, ready in minutes</h1>
         <p>
-          Choose a template, fill in a guided form or let AI draft it from a short description, then download a
+          Choose a template, fill in a guided form or let Sophie, your AI assistant, draft it from a short description, then download a
           finished Word or Excel file. You can try every template and preview it free. Downloading is part of the Pro plan.
         </p>
       </div>
@@ -78,6 +78,11 @@ export default function HomePage() {
           </div>
         );
       })}
+
+      <aside className="coming-soon" aria-label="More templates coming soon">
+        <h2>More templates are on the way</h2>
+        <p>We add new resume, business and project management templates regularly. Please check back soon.</p>
+      </aside>
     </main>
   );
 }

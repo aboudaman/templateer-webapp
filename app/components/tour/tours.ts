@@ -50,7 +50,7 @@ const HOME: Tour = {
     {
       target: ".category-block .template-grid",
       title: "Start with a template",
-      body: "Open a card to get a guided form. You can also let AI draft it from a short description.",
+      body: "Open a card to get a guided form. You can also ask Sophie, your AI assistant, to draft it from a short description.",
     },
     {
       target: "#pm-docs",
@@ -62,8 +62,8 @@ const HOME: Tour = {
       title: "Your account",
       body: () =>
         usageText()
-          ? `Your AI draft allowance is shown here (${usageText()}). Downloading finished files is part of the Pro plan.`
-          : "Sign in or create an account here. Signed-in accounts get a free AI draft, and Pro unlocks downloads and 50 drafts a month.",
+          ? `Your allowance for Sophie's drafts is shown here (${usageText()}). Downloading finished files is part of the Pro plan.`
+          : "Sign in or create an account here. Signed-in accounts get a free draft from Sophie, and Pro unlocks downloads and 50 drafts a month.",
     },
     END,
   ],
@@ -85,15 +85,15 @@ const RESUME: Tour = {
     {
       target: '[data-tour="tab-describe"]',
       before: () => openTab("describe"),
-      title: "Describe with AI",
+      title: "Ask Sophie",
       body: () =>
-        `Say what role you want and paste the job posting if you have one. AI drafts the whole resume.${usageText() ? ` Your allowance: ${usageText()}.` : ""}`,
+        `Say what role you want and paste the job posting if you have one. Sophie, your AI assistant, drafts the whole resume.${usageText() ? ` Your allowance: ${usageText()}.` : ""}`,
     },
     {
       target: '[data-tour="tab-manual"]',
       before: () => openTab("manual"),
       title: "Fill in manually",
-      body: "Prefer to write it yourself? Every section is here. You can also edit an AI draft here.",
+      body: "Prefer to write it yourself? Every section is here. You can also edit Sophie's draft here.",
     },
     {
       target: '[data-tour="tab-document"]',
@@ -105,7 +105,7 @@ const RESUME: Tour = {
       target: '[data-tour="tab-score"]',
       before: () => openTab("score"),
       title: "ATS score and job match",
-      body: "Paste the job posting to see which keywords and duties your resume covers. Red, yellow and green show what to fix, and Fix with AI writes the wording for you.",
+      body: "Paste the job posting to see which keywords and duties your resume covers. Red, yellow and green show what to fix, and Fix with Sophie writes the wording for you.",
     },
     {
       target: '[data-tour="preview-blank"]',
@@ -119,8 +119,8 @@ const RESUME: Tour = {
       title: "Download",
       body: () =>
         document.querySelector(".action-bar a")
-          ? "This bar stays at the bottom. Anyone can preview, and downloading is part of the Pro plan. If you change the resume with AI suggestions, regenerate it before you download."
-          : "This bar stays at the bottom, with your ATS score next to the download button. If you change the resume with AI suggestions, regenerate it before you download.",
+          ? "This bar stays at the bottom. Anyone can preview, and downloading is part of the Pro plan. If you change the resume with Sophie's suggestions, regenerate it before you download."
+          : "This bar stays at the bottom, with your ATS score next to the download button. If you change the resume with Sophie's suggestions, regenerate it before you download.",
     },
     END,
   ],
@@ -137,12 +137,12 @@ const GENERIC: Tour = {
     {
       target: '[data-tour="tabs"]',
       title: "Choose how to fill it in",
-      body: "Let AI draft it from a short description, or fill in each field yourself. You can switch at any time.",
+      body: "Ask Sophie, your AI assistant, to draft it from a short description, or fill in each field yourself. You can switch at any time.",
     },
     {
       target: ".pm-describe",
       title: "Describe it",
-      body: "Write a few lines about your project and AI drafts the content for you to edit.",
+      body: "Write a few lines about your project and Sophie drafts the content for you to edit.",
     },
     {
       target: '[data-tour="preview-blank"]',

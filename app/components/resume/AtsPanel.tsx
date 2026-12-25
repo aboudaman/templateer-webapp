@@ -299,7 +299,7 @@ export default function AtsPanel({
                       focus={{ type: "check", id: c.id, label: c.label, text: c.tip, extra: c.id === "keywords" ? `Missing keywords: ${result.keywords.missing.join(", ")}` : undefined }}
                       data={data}
                       jobDescription={jobDescription}
-                      buttonLabel="Fix with AI"
+                      buttonLabel="Fix with Sophie"
                       onApply={(e) => {
                         onApplyEdit(e);
                         setTouched((t) => (t.includes(c.id) ? t : [...t, c.id]));
@@ -398,7 +398,7 @@ export default function AtsPanel({
                             focus={{ type: "duty", text: a.text }}
                             data={data}
                             jobDescription={jobDescription}
-                            buttonLabel="Improve with AI"
+                            buttonLabel="Improve with Sophie"
                             onApply={(e) => {
                               onApplyEdit(e);
                               setTouched((t) => (t.includes(`duty:${a.text}`) ? t : [...t, `duty:${a.text}`]));
@@ -471,7 +471,7 @@ export default function AtsPanel({
                   <button type="button" className={`submit-button${regenerating ? " working" : ""}`} onClick={onRegenerate} disabled={regenerating || !hasUpdates} aria-busy={regenerating}>
                     {regenerating ? "Regenerating your resume…" : "Regenerate resume"}
                   </button>
-                  <small>Uses one AI draft. Your facts, dates and numbers are kept.</small>
+                  <small>Uses one of Sophie&apos;s drafts. Your facts, dates and numbers are kept.</small>
                   {regenError && (
                     <div className="error-box">
                       <AlertCircle size={15} /> {regenError}

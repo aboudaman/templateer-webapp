@@ -35,7 +35,7 @@ export default async function SignInPage({
     <main className="shell">
       <div className="masthead">
         <h1>Sign in</h1>
-        <p>Sign in to use AI drafting or to subscribe and download your documents.</p>
+        <p>Sign in to ask Sophie, your AI assistant, or to subscribe and download your documents.</p>
       </div>
 
       {error && <div className="error-box">{ERROR_MESSAGES[error] ?? ERROR_MESSAGES.Default}</div>}

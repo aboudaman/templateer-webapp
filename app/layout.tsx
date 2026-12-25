@@ -13,7 +13,7 @@ const body = Figtree({ subsets: ["latin"], variable: "--nf-body", display: "swap
 const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 const SITE_NAME = "Templateer";
 const DESCRIPTION =
-  "Create a professional resume, invoice, or project management document in minutes. Fill in a guided form or describe it with AI, then download a ready-to-send Word or Excel file.";
+  "Create a professional resume, invoice, or project management document in minutes. Fill in a guided form or let Sophie, your AI assistant, draft it, then download a ready-to-send Word or Excel file.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

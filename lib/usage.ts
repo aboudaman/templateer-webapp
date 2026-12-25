@@ -108,7 +108,7 @@ export async function checkAiDraftAllowance(userId: string): Promise<string | nu
   const { subscribed, used, limit } = await aiDraftUsage(userId);
   if (used < limit) return null;
   return subscribed
-    ? `You've used your ${limit} AI drafts for this month. They reset at the start of next month. You can still fill in the form by hand.`
-    : "You've used your free AI draft. Subscribe to download your documents and get " +
-        `${SUBSCRIBER_AI_DRAFTS_PER_MONTH} AI drafts a month. You can still fill in the form by hand and preview it.`;
+    ? `You've used your ${limit} drafts from Sophie for this month. They reset at the start of next month. You can still fill in the form by hand.`
+    : "You've used your free draft from Sophie. Subscribe to download your documents and get " +
+        `${SUBSCRIBER_AI_DRAFTS_PER_MONTH} drafts a month from Sophie. You can still fill in the form by hand and preview it.`;
 }

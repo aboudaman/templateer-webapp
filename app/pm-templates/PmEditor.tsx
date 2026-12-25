@@ -147,7 +147,7 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
       const body = await res.json().catch(() => ({}));
       if (res.status === 401) {
         setDraftError({
-          message: body.error ?? "Sign in to draft with AI.",
+          message: body.error ?? "Sign in to ask Sophie.",
           link: { href: `/sign-in?callbackUrl=${encodeURIComponent(`/pm-templates/${template.slug}`)}`, text: "Sign in" },
         });
         return;
@@ -225,7 +225,7 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
       <div className="preview-row">
         <div className="mode-switch" role="tablist" aria-label="How to fill in this template" data-tour="tabs">
           <button type="button" role="tab" aria-selected={mode === "describe"} className={`mode-option${mode === "describe" ? " mode-active" : ""}`} onClick={() => setMode("describe")}>
-            <Sparkles size={15} /> Describe with AI
+            <Sparkles size={15} /> Ask Sophie
           </button>
           <button type="button" role="tab" aria-selected={mode === "manual"} className={`mode-option${mode === "manual" ? " mode-active" : ""}`} onClick={() => setMode("manual")}>
             <PenLine size={15} /> Fill in manually
@@ -259,15 +259,15 @@ function Editor({ template, signedIn, subscribed }: { template: PmTemplate; sign
             placeholder="For example: a six-month website redesign for a 40-person charity, led by Sam Patel, with a team of four and a launch in June."
             onChange={(e) => setPrompt(e.target.value)}
           />
-          <p className="field-hint">The AI fills in the whole template for you to review and change. You can also fill it in by hand.</p>
+          <p className="field-hint">Sophie, your AI assistant, fills in the whole template for you to review and change. You can also fill it in by hand.</p>
           <div className="pm-actions">
             <button type="button" className="submit-button" onClick={generateDraft} disabled={drafting}>
-              <Sparkles size={15} /> {drafting ? "Generating…" : "Generate draft"}
+              <Sparkles size={15} /> {drafting ? "Sophie is writing…" : "Let Sophie draft it"}
             </button>
           </div>
           {drafting && (
             <DraftProgress
-              title="Drafting your template"
+              title="Sophie is drafting your template"
               steps={[
                 { label: "Reading your description", after: 0 },
                 { label: "Writing each section", after: 3 },

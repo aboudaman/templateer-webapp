@@ -136,7 +136,7 @@ export default function InvoiceWizard({
         <div className="wizard-note">
           <Sparkles size={15} />
           <span>
-            AI drafting needs an account, and you get one free draft to try it.{" "}
+            Asking Sophie needs an account, and you get one free draft to try it.{" "}
             <Link href={`/sign-in?callbackUrl=${encodeURIComponent(`/templates/${templateId}`)}`}>Sign in</Link> or{" "}
             <Link href="/register">create an account</Link>. You can fill the form in and preview it without one.
           </span>
@@ -288,11 +288,11 @@ export default function InvoiceWizard({
 
       <div className="submit-row">
         <button className="submit-button" type="button" onClick={handleGenerate} disabled={!canSubmit}>
-          <Sparkles size={16} /> {working ? "Drafting your invoice…" : "Generate invoice draft"}
+          <Sparkles size={16} /> {working ? "Sophie is drafting your invoice…" : "Let Sophie draft it"}
         </button>
         {working && (
           <DraftProgress
-            title="Drafting your invoice"
+            title="Sophie is drafting your invoice"
             steps={[
               { label: "Reading your description", after: 0 },
               { label: "Filling in the line items", after: 3 },

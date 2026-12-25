@@ -43,9 +43,9 @@ export function welcomeEmail(name?: string | null): Mail {
     subject: "Welcome to Templateer",
     html: layout(`Welcome, ${hi}`, [
       "Your account is ready. You can fill in and preview every resume, cover letter, invoice and project template.",
-      "Subscribe when you want to download your documents and use AI drafting.",
+      "Subscribe when you want to download your documents and ask Sophie, your AI assistant, to draft for you.",
     ], { label: "Open Templateer", href: home }),
-    text: `Welcome, ${hi}.\n\nYour account is ready. You can fill in and preview every template. Subscribe when you want to download your documents and use AI drafting.\n\n${home}`,
+    text: `Welcome, ${hi}.\n\nYour account is ready. You can fill in and preview every template. Subscribe when you want to download your documents and ask Sophie, your AI assistant, to draft for you.\n\n${home}`,
   };
 }
 
@@ -56,10 +56,10 @@ export function subscribedEmail(name: string | null | undefined, renews: Date | 
   return {
     subject: "You're subscribed to Templateer Pro",
     html: layout(`Thanks, ${hi}. You're on Pro.`, [
-      `You can now download your documents and use AI drafting.${when}`,
+      `You can now download your documents and ask Sophie, your AI assistant, to draft for you.${when}`,
       "You can manage or cancel your subscription any time from Manage billing in the header.",
     ], { label: "Start creating", href: home }),
-    text: `Thanks, ${hi}. You're on Pro.\n\nYou can now download your documents and use AI drafting.${when}\n\nManage or cancel any time from Manage billing in the header.\n\n${home}`,
+    text: `Thanks, ${hi}. You're on Pro.\n\nYou can now download your documents and ask Sophie, your AI assistant, to draft for you.${when}\n\nManage or cancel any time from Manage billing in the header.\n\n${home}`,
   };
 }
 
@@ -83,9 +83,9 @@ export function accessEndedEmail(name: string | null | undefined): Mail {
   return {
     subject: "Your Templateer Pro plan has ended",
     html: layout(`Your Pro plan has ended, ${hi}`, [
-      "You can still fill in and preview every template. Downloading and AI drafting need a subscription.",
+      "You can still fill in and preview every template. Downloading and asking Sophie need a subscription.",
     ], { label: "Subscribe again", href: pricing }),
-    text: `Your Pro plan has ended, ${hi}.\n\nYou can still fill in and preview every template. Downloading and AI drafting need a subscription.\n${pricing}`,
+    text: `Your Pro plan has ended, ${hi}.\n\nYou can still fill in and preview every template. Downloading and asking Sophie need a subscription.\n${pricing}`,
   };
 }
 

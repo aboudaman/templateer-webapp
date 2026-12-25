@@ -65,7 +65,7 @@ export default async function BillingPage() {
           <div className="error-box">We couldn&apos;t load your billing details just now. Try again in a moment.</div>
         ) : (
           <>
-            <p>You&apos;re on the Free plan. Subscribe to download your documents and use AI drafting.</p>
+            <p>You&apos;re on the Free plan. Subscribe to download your documents and ask Sophie, your AI assistant, to draft for you.</p>
             <p style={{ marginTop: 12 }}><Link href="/pricing" className="submit-button" style={{ textDecoration: "none" }}>See plans</Link></p>
           </>
         )}

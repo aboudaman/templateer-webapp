@@ -13,7 +13,7 @@ export default async function RegisterPage({
     <main className="shell">
       <div className="masthead">
         <h1>Create an account</h1>
-        <p>An account lets you use AI drafting and subscribe to download your documents. Filling in and previewing templates never requires one.</p>
+        <p>An account lets you ask Sophie, your AI assistant, and subscribe to download your documents. Filling in and previewing templates never requires one.</p>
       </div>
 
       <RegisterForm callbackUrl={redirectTo} />

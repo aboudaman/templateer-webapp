@@ -43,12 +43,12 @@ async function post(payload: unknown) {
  * Anything that would add experience to the resume needs the person to confirm it first.
  */
 export default function SuggestBox({
-                                     focus,
-                                     data,
-                                     jobDescription,
-                                     onApply,
-                                     buttonLabel = "Fix with AI",
-                                   }: {
+  focus,
+  data,
+  jobDescription,
+  onApply,
+  buttonLabel = "Fix with Sophie",
+}: {
   focus: { type: "duty" | "check"; text: string; label?: string; id?: string; extra?: string };
   data: Record<string, unknown>;
   jobDescription: string;
@@ -118,26 +118,26 @@ export default function SuggestBox({
   }
 
   const statInputs = (id: string, f: { template?: string; slots?: Slot[] }) =>
-      f.slots && f.slots.length > 0 ? (
-          <div className="suggest-stats">
-            {f.slots.map((sl) => (
-                <div key={sl.key} className="suggest-stat">
-                  <label className="field-label" htmlFor={`${id}-${sl.key}`}>{sl.label} (optional)</label>
-                  <div className="suggest-stat-row">
-                    <input
-                        id={`${id}-${sl.key}`}
-                        type="text"
-                        inputMode="decimal"
-                        value={stat[`${id}.${sl.key}`] ?? ""}
-                        placeholder={sl.hint ? `For example: ${cleanValue(sl.hint, sl.unit)}` : undefined}
-                        onChange={(e) => changeStat(id, sl.key, e.target.value, f)}
-                    />
-                    {sl.unit && <span className="suggest-unit">{sl.unit}</span>}
-                  </div>
-                </div>
-            ))}
+    f.slots && f.slots.length > 0 ? (
+      <div className="suggest-stats">
+        {f.slots.map((sl) => (
+          <div key={sl.key} className="suggest-stat">
+            <label className="field-label" htmlFor={`${id}-${sl.key}`}>{sl.label} (optional)</label>
+            <div className="suggest-stat-row">
+              <input
+                id={`${id}-${sl.key}`}
+                type="text"
+                inputMode="decimal"
+                value={stat[`${id}.${sl.key}`] ?? ""}
+                placeholder={sl.hint ? `For example: ${cleanValue(sl.hint, sl.unit)}` : undefined}
+                onChange={(e) => changeStat(id, sl.key, e.target.value, f)}
+              />
+              {sl.unit && <span className="suggest-unit">{sl.unit}</span>}
+            </div>
           </div>
-      ) : null;
+        ))}
+      </div>
+    ) : null;
 
   function apply() {
     const edits: SuggestedEdit[] = [];
@@ -162,127 +162,127 @@ export default function SuggestBox({
 
   if (phase === "idle") {
     return (
-        <button type="button" className="ghost-button suggest-open" onClick={focus.type === "duty" ? () => setPhase("confirm") : prepare}>
-          <Sparkles size={13} /> {buttonLabel}
-        </button>
+      <button type="button" className="ghost-button suggest-open" onClick={focus.type === "duty" ? () => setPhase("confirm") : prepare}>
+        <Sparkles size={13} /> {buttonLabel}
+      </button>
     );
   }
 
   return (
-      <div className="suggest-box">
-        {phase === "working" && (
-            <p className="suggest-working">
-              <Loader2 size={14} className="spin" /> Writing suggestions from your resume and the job…
-            </p>
-        )}
-        {error && (
-            <div className="error-box">
-              <AlertCircle size={15} /> {error}
-            </div>
-        )}
+    <div className="suggest-box">
+      {phase === "working" && (
+        <p className="suggest-working">
+          <Loader2 size={14} className="spin" /> Writing suggestions from your resume and the job…
+        </p>
+      )}
+      {error && (
+        <div className="error-box">
+          <AlertCircle size={15} /> {error}
+        </div>
+      )}
 
-        {phase === "confirm" && (
-            <>
-              <p className="suggest-note"><strong>Do you have experience with this?</strong> {focus.text}</p>
-              <p className="suggest-note">If yes, the AI writes the statement for your resume. You only add a statistic, if you have one.</p>
-              <div className="suggest-actions">
-                <button type="button" className="submit-button" onClick={writeStatement}>Yes, write the statement</button>
-                <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>No, leave it out</button>
-              </div>
-            </>
-        )}
+      {phase === "confirm" && (
+        <>
+          <p className="suggest-note"><strong>Do you have experience with this?</strong> {focus.text}</p>
+          <p className="suggest-note">If yes, Sophie writes the statement for your resume. You only add a statistic, if you have one.</p>
+          <div className="suggest-actions">
+            <button type="button" className="submit-button" onClick={writeStatement}>Yes, write the statement</button>
+            <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>No, leave it out</button>
+          </div>
+        </>
+      )}
 
-        {phase === "statement" && stmt && (
-            <div className="suggest-edit">
-              <div className="suggest-edit-head">
-                <strong>Statement for your resume</strong>
-                {jobs.length > 1 ? (
-                    <select value={stmt.roleIndex} aria-label="Role to add it to" onChange={(e) => setStmt({ ...stmt, roleIndex: Number(e.target.value) })}>
-                      {jobs.map((_, k) => (
-                          <option key={k} value={k}>{roleName(k)}</option>
-                      ))}
-                    </select>
-                ) : (
-                    <span className="suggest-role">{roleName(0)}</span>
+      {phase === "statement" && stmt && (
+        <div className="suggest-edit">
+          <div className="suggest-edit-head">
+            <strong>Statement for your resume</strong>
+            {jobs.length > 1 ? (
+              <select value={stmt.roleIndex} aria-label="Role to add it to" onChange={(e) => setStmt({ ...stmt, roleIndex: Number(e.target.value) })}>
+                {jobs.map((_, k) => (
+                  <option key={k} value={k}>{roleName(k)}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="suggest-role">{roleName(0)}</span>
+            )}
+          </div>
+          <textarea value={text.s ?? ""} aria-label="Statement. You can edit it." onChange={(e) => { setText({ s: e.target.value }); setDirty({ s: true }); }} />
+          {statInputs("s", stmt)}
+          <small>Leave a box empty and that part stays general.</small>
+          <div className="suggest-actions">
+            <button
+              type="button"
+              className="submit-button"
+              disabled={!(text.s ?? "").trim() || jobs.length === 0}
+              onClick={() => {
+                onApply([{ kind: "bullet", roleIndex: stmt.roleIndex, text: text.s }]);
+                setResult("Added to your resume.");
+                setPhase("done");
+              }}
+            >
+              Add to resume
+            </button>
+            <button type="button" className="ghost-button" onClick={writeStatement}>Write another</button>
+            <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
+          </div>
+        </div>
+      )}
+
+      {phase === "fields" && (
+        <>
+          {note && <p className="suggest-note">{note}</p>}
+          {fields.length > 0 && <p className="suggest-note">Review each suggestion. Edit the wording, add a statistic where you have one, and tick what you want on your resume.</p>}
+          {fields.map((f) => {
+            const uid = `sf-${f.id}-${focus.text.length}`;
+            const bullet = f.kind === "rewrite" || f.kind === "add";
+            return (
+              <div key={f.id} className={`suggest-edit${bullet || f.kind === "summary" || f.kind === "skill" ? (on[f.id] ? " suggest-on" : "") : ""}`}>
+                <strong className="suggest-label">{f.label}</strong>
+                {f.roleIndex !== undefined && <small>{roleName(f.roleIndex)}</small>}
+                {f.kind === "rewrite" && f.current && <small className="suggest-current">Now: {f.current}</small>}
+                {(bullet || f.kind === "summary") && (
+                  <textarea
+                    id={uid}
+                    value={text[f.id] ?? ""}
+                    aria-label="Suggested wording. You can edit it."
+                    onChange={(e) => { setText((a) => ({ ...a, [f.id]: e.target.value })); setDirty((a) => ({ ...a, [f.id]: true })); }}
+                  />
+                )}
+                {bullet && statInputs(f.id, f)}
+                {(f.kind === "skill" || f.kind === "contact" || f.kind === "date") && (
+                  <input id={uid} type="text" value={text[f.id] ?? ""} aria-label={f.label} placeholder={f.hint ? `For example: ${f.hint}` : undefined} onChange={(e) => setText((a) => ({ ...a, [f.id]: e.target.value }))} />
+                )}
+                {(bullet || f.kind === "summary" || f.kind === "skill") && (
+                  <label className="suggest-use">
+                    <input type="checkbox" checked={Boolean(on[f.id])} onChange={(e) => setOn((a) => ({ ...a, [f.id]: e.target.checked }))} />
+                    {f.kind === "add" ? "I have this experience, add it" : f.kind === "skill" ? "I have this skill, add it" : "Use this change"}
+                  </label>
                 )}
               </div>
-              <textarea value={text.s ?? ""} aria-label="Statement. You can edit it." onChange={(e) => { setText({ s: e.target.value }); setDirty({ s: true }); }} />
-              {statInputs("s", stmt)}
-              <small>Leave a box empty and that part stays general.</small>
-              <div className="suggest-actions">
-                <button
-                    type="button"
-                    className="submit-button"
-                    disabled={!(text.s ?? "").trim() || jobs.length === 0}
-                    onClick={() => {
-                      onApply([{ kind: "bullet", roleIndex: stmt.roleIndex, text: text.s }]);
-                      setResult("Added to your resume.");
-                      setPhase("done");
-                    }}
-                >
-                  Add to resume
-                </button>
-                <button type="button" className="ghost-button" onClick={writeStatement}>Write another</button>
-                <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
-              </div>
-            </div>
-        )}
+            );
+          })}
+          {result && <p className="suggest-note">{result}</p>}
+          <div className="suggest-actions">
+            {fields.length > 0 && (
+              <button type="button" className="submit-button" onClick={apply}>
+                Apply selected
+              </button>
+            )}
+            <button type="button" className="ghost-button" onClick={prepare}>New suggestions</button>
+            <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
+          </div>
+        </>
+      )}
 
-        {phase === "fields" && (
-            <>
-              {note && <p className="suggest-note">{note}</p>}
-              {fields.length > 0 && <p className="suggest-note">Review each suggestion. Edit the wording, add a statistic where you have one, and tick what you want on your resume.</p>}
-              {fields.map((f) => {
-                const uid = `sf-${f.id}-${focus.text.length}`;
-                const bullet = f.kind === "rewrite" || f.kind === "add";
-                return (
-                    <div key={f.id} className={`suggest-edit${bullet || f.kind === "summary" || f.kind === "skill" ? (on[f.id] ? " suggest-on" : "") : ""}`}>
-                      <strong className="suggest-label">{f.label}</strong>
-                      {f.roleIndex !== undefined && <small>{roleName(f.roleIndex)}</small>}
-                      {f.kind === "rewrite" && f.current && <small className="suggest-current">Now: {f.current}</small>}
-                      {(bullet || f.kind === "summary") && (
-                          <textarea
-                              id={uid}
-                              value={text[f.id] ?? ""}
-                              aria-label="Suggested wording. You can edit it."
-                              onChange={(e) => { setText((a) => ({ ...a, [f.id]: e.target.value })); setDirty((a) => ({ ...a, [f.id]: true })); }}
-                          />
-                      )}
-                      {bullet && statInputs(f.id, f)}
-                      {(f.kind === "skill" || f.kind === "contact" || f.kind === "date") && (
-                          <input id={uid} type="text" value={text[f.id] ?? ""} aria-label={f.label} placeholder={f.hint ? `For example: ${f.hint}` : undefined} onChange={(e) => setText((a) => ({ ...a, [f.id]: e.target.value }))} />
-                      )}
-                      {(bullet || f.kind === "summary" || f.kind === "skill") && (
-                          <label className="suggest-use">
-                            <input type="checkbox" checked={Boolean(on[f.id])} onChange={(e) => setOn((a) => ({ ...a, [f.id]: e.target.checked }))} />
-                            {f.kind === "add" ? "I have this experience, add it" : f.kind === "skill" ? "I have this skill, add it" : "Use this change"}
-                          </label>
-                      )}
-                    </div>
-                );
-              })}
-              {result && <p className="suggest-note">{result}</p>}
-              <div className="suggest-actions">
-                {fields.length > 0 && (
-                    <button type="button" className="submit-button" onClick={apply}>
-                      Apply selected
-                    </button>
-                )}
-                <button type="button" className="ghost-button" onClick={prepare}>New suggestions</button>
-                <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
-              </div>
-            </>
-        )}
-
-        {phase === "done" && (
-            <>
-              <p className="suggest-done"><CheckCircle2 size={14} /> {result}</p>
-              <div className="suggest-actions">
-                <button type="button" className="ghost-button" onClick={focus.type === "duty" ? writeStatement : prepare}>{focus.type === "duty" ? "Write another" : "More suggestions"}</button>
-                <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
-              </div>
-            </>
-        )}
-      </div>
+      {phase === "done" && (
+        <>
+          <p className="suggest-done"><CheckCircle2 size={14} /> {result}</p>
+          <div className="suggest-actions">
+            <button type="button" className="ghost-button" onClick={focus.type === "duty" ? writeStatement : prepare}>{focus.type === "duty" ? "Write another" : "More suggestions"}</button>
+            <button type="button" className="ghost-button" onClick={() => setPhase("idle")}>Close</button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

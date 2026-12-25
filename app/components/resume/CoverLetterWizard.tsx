@@ -98,7 +98,7 @@ export default function CoverLetterWizard({
         <div className="wizard-note">
           <Sparkles size={15} />
           <span>
-            AI drafting needs an account, and you get one free draft to try it.{" "}
+            Asking Sophie needs an account, and you get one free draft to try it.{" "}
             <Link href={`/sign-in?callbackUrl=${encodeURIComponent(`/templates/${templateId}`)}`}>Sign in</Link> or{" "}
             <Link href="/register">create an account</Link>. You can fill the form in and preview it without one.
           </span>
@@ -201,14 +201,14 @@ export default function CoverLetterWizard({
 
       <div className="submit-row">
         <button className={`submit-button${working ? " working" : ""}`} type="button" onClick={handleGenerate} disabled={!canSubmit} aria-busy={working}>
-          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Writing your letter…" : "Generate cover letter"}
+          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Sophie is writing your letter…" : "Let Sophie write it"}
         </button>
         <span className="status-text">You’ll see the finished letter before you download it.</span>
       </div>
 
       {working && (
         <DraftProgress
-          title="Writing your letter"
+          title="Sophie is writing your letter"
           steps={[
             { label: "Reading your resume", after: 0 },
             { label: "Writing the letter", after: 3 },

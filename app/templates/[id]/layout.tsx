@@ -14,7 +14,7 @@ export async function generateMetadata({
 
   const format = template.fileExtension === "xlsx" ? "Excel" : "Word";
   const title = `Free ${template.name} (${format} download)`;
-  const description = `${template.description} Fill in a guided form or describe it with AI, then download a ready-to-use .${template.fileExtension} file.`;
+  const description = `${template.description} Fill in a guided form or let Sophie, your AI assistant, draft it, then download a ready-to-use .${template.fileExtension} file.`;
 
   return {
     title,

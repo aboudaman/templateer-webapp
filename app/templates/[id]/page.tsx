@@ -476,7 +476,7 @@ export default function TemplateDetailPage() {
       <p>Your document appears here once you fill in your details or generate a draft.</p>
       <div className="preview-actions">
         <button type="button" className="submit-button" onClick={() => switchMode("describe")}>
-          <Sparkles size={16} /> Describe it and let AI draft it
+          <Sparkles size={16} /> Describe it and let Sophie draft it
         </button>
         <button type="button" className="ghost-button" onClick={() => switchMode("manual")}>
           <PenLine size={14} /> Fill it in manually
@@ -490,7 +490,7 @@ export default function TemplateDetailPage() {
           <h3><CheckCircle2 size={18} /> Your draft is ready. Check it before you download.</h3>
           <ol>
             <li>
-              <strong>Read your document below.</strong> The AI wrote it from what you gave it, so check the facts, dates and wording.{" "}
+              <strong>Read your document below.</strong> Sophie, your AI assistant, wrote it from what you gave her, so check the facts, dates and wording.{" "}
               <button type="button" className="link-button" onClick={() => switchMode("manual")}>Change details</button>
             </li>
             {isResume && (
@@ -626,7 +626,7 @@ export default function TemplateDetailPage() {
           style={isInvoice ? { order: 2 } : undefined}
           onClick={() => switchMode("describe")}
         >
-          <Sparkles size={15} /> {isInvoice ? "Draft with AI" : "Describe with AI"}
+          <Sparkles size={15} /> Ask Sophie
         </button>
         <button
           type="button"
@@ -749,16 +749,16 @@ export default function TemplateDetailPage() {
             >
               <Download size={16} />
               {promptStatus === "working"
-                ? "Generating…"
+                ? "Sophie is writing…"
                 : isPMDoc
-                ? "Generate document"
-                : "Fill form with AI"}
+                ? "Let Sophie draft it"
+                : "Let Sophie fill the form"}
             </button>
           </div>
 
           {promptStatus === "working" && (
             <DraftProgress
-              title={isPMDoc ? "Generating your document" : "Drafting with AI"}
+              title={isPMDoc ? "Sophie is writing your document" : "Sophie is drafting"}
               steps={
                 isPMDoc
                   ? [
@@ -892,7 +892,7 @@ export default function TemplateDetailPage() {
           <section className="score-intro" aria-label="How to raise your score">
             <h3>Raise your score here</h3>
             <ul>
-              <li>Use <strong>Fix with AI</strong> under any check that is not green, and <strong>Improve with AI</strong> under any job duty that is not covered.</li>
+              <li>Use <strong>Fix with Sophie</strong> under any check that is not green, and <strong>Improve with Sophie</strong> under any job duty that is not covered.</li>
               <li>Select the missing keywords that are true for you to add them to your skills.</li>
               <li>The score, the job match and your document update as soon as you apply a change. Then regenerate for a polished version, or download.</li>
             </ul>

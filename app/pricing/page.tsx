@@ -23,7 +23,7 @@ export default async function PricingPage({
       <BackLink />
       <div className="masthead">
         <h1>Pricing</h1>
-        <p>Try every template, fill it in and preview it for free. A Pro subscription lets you download your documents and use AI drafting.</p>
+        <p>Try every template, fill it in and preview it for free. A Pro subscription lets you download your documents and ask Sophie, your AI assistant, to draft for you.</p>
       </div>
 
       {error && <div className="error-box">{ERROR_MESSAGES[error] ?? "Something went wrong."}</div>}
@@ -39,7 +39,7 @@ export default async function PricingPage({
               <Check size={15} /> Fill in and preview every template
             </li>
             <li>
-              <Check size={15} /> {FREE_AI_DRAFTS_TOTAL} AI draft to try it out
+              <Check size={15} /> {FREE_AI_DRAFTS_TOTAL} draft from Sophie to try it out
             </li>
           </ul>
         </div>
@@ -57,7 +57,7 @@ export default async function PricingPage({
               <Check size={15} /> Download all PMBOK project templates in Word and Excel
             </li>
             <li>
-              <Check size={15} /> {SUBSCRIBER_AI_DRAFTS_PER_MONTH} AI-assisted drafts per month
+              <Check size={15} /> {SUBSCRIBER_AI_DRAFTS_PER_MONTH} drafts a month from Sophie, your AI assistant
             </li>
             <li>
               <Check size={15} /> ATS score breakdown and job description matching

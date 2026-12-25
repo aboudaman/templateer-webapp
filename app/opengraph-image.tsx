@@ -31,7 +31,7 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 96, fontWeight: 700, marginLeft: 32 }}>Templateer</div>
         </div>
         <div style={{ fontSize: 44, marginTop: 40, color: "#586079", lineHeight: 1.3 }}>
-          Resumes, invoices and project documents — filled in or AI-drafted, downloaded as Word and Excel files.
+          Resumes, invoices and project documents — filled in or drafted by Sophie, your AI assistant, then downloaded as Word and Excel files.
         </div>
       </div>
     ),

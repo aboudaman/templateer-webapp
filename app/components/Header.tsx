@@ -50,15 +50,15 @@ async function SignedInStatus({ userId }: { userId: string }) {
       <span className="site-header-usage">
         {admin ? (
           <>
-            <Sparkles size={13} /> Unlimited AI drafts
+            <Sparkles size={13} /> Unlimited drafts from Sophie
           </>
         ) : subscribed ? (
           <>
-            <Sparkles size={13} /> {used}/{limit} AI drafts this month
+            <Sparkles size={13} /> {used}/{limit} Sophie drafts this month
           </>
         ) : (
           <>
-            <Sparkles size={13} /> {used}/{limit} free AI draft
+            <Sparkles size={13} /> {used}/{limit} free Sophie draft
           </>
         )}
       </span>

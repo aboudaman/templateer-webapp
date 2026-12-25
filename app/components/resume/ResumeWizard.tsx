@@ -76,7 +76,7 @@ export default function ResumeWizard({
         <div className="wizard-note">
           <Sparkles size={15} />
           <span>
-            AI drafting needs an account, and you get one free draft to try it.{" "}
+            Asking Sophie needs an account, and you get one free draft to try it.{" "}
             <Link href={`/sign-in?callbackUrl=${encodeURIComponent(`/templates/${templateId}`)}`}>Sign in</Link> or{" "}
             <Link href="/register">create an account</Link>. You can fill the form in and preview it without one.
           </span>
@@ -140,14 +140,14 @@ export default function ResumeWizard({
 
       <div className="submit-row">
         <button className={`submit-button${working ? " working" : ""}`} type="button" onClick={handleGenerate} disabled={!canSubmit} aria-busy={working}>
-          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Drafting your resume…" : "Generate draft"}
+          {working ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />} {working ? "Sophie is drafting your resume…" : "Let Sophie draft it"}
         </button>
         <span className="status-text">You’ll see the finished resume before you download it.</span>
       </div>
 
       {working && (
         <DraftProgress
-          title="Drafting your resume"
+          title="Sophie is drafting your resume"
           steps={[
             { label: "Reading your background", after: 0 },
             { label: jobDescription.trim() && plan?.subscribed ? "Matching it to the job description" : "Writing the sections", after: 3 },
