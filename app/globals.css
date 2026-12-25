@@ -736,6 +736,49 @@ select:focus {
   border-radius: 999px;
 }
 
+.usage-meter {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 150px;
+  background: var(--surface-alt);
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  --meter: var(--accent-pm);
+}
+
+.usage-meter[data-tone="low"] { --meter: #c27a00; }
+.usage-meter[data-tone="empty"] { --meter: #c0392b; }
+
+.usage-meter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.usage-meter-track {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-soft) 18%, transparent);
+  overflow: hidden;
+}
+
+.usage-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--meter);
+  transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-meter-fill { transition: none; }
+}
+
 .site-header-name {
   font-size: 0.85rem;
   color: var(--ink-soft);
